@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
+
 import { authGuard } from './core/guards/auth.guard';
+import { permisoGuard } from './core/guards/permiso.guard';
+import { Permisos } from './core/constants/permisos.constants';
 
 export const routes: Routes = [
   {
@@ -14,11 +17,29 @@ export const routes: Routes = [
         .then(m => m.LoginComponent)
   },
   {
-    path: 'dashboard',
+    path: '',
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
     loadComponent: () =>
-      import('./features/dashboard/dashboard.component')
-        .then(m => m.DashboardComponent)
+      import('./core/layouts/main-layout/main-layout.component')
+        .then(m => m.MainLayoutComponent),
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component')
+            .then(m => m.DashboardComponent)
+      },
+      {
+        path: 'productos',
+        canActivate: [
+          permisoGuard(Permisos.ProductosVer)
+        ],
+        loadComponent: () =>
+          import('./features/productos/productos.component')
+            .then(m => m.ProductosComponent)
+      }
+    ]
   },
   {
     path: '**',

@@ -6,12 +6,12 @@ import {
   OnInit,
   DestroyRef
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { Permisos } from '../../core/constants/permisos.constants';
 
 import {
   DashboardResumenDto,
@@ -26,6 +26,7 @@ import {
 
 @Component({
   selector: 'app-dashboard',
+  standalone: true,
   imports: [],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
@@ -33,13 +34,27 @@ import {
 export class DashboardComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly dashboardService = inject(DashboardService);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly currentUser = this.authService.currentUser;
-  readonly isLoggingOut = signal(false);
-  readonly errorMessage = signal('');
-  readonly sidebarOpen = signal(true);
+
+  readonly puedeVerResumen = computed(() =>
+    this.authService.hasPermission(Permisos.ReportesVer)
+  );
+
+  readonly puedeVerAlertas = computed(() =>
+    this.authService.hasPermission(Permisos.ProductosVer)
+  );
+
+  readonly puedeVerEvolucion = computed(() =>
+    this.authService.hasPermission(Permisos.ReportesVer)
+  );
+
+  readonly puedeActualizarDashboard = computed(() =>
+    this.puedeVerResumen() ||
+    this.puedeVerAlertas() ||
+    this.puedeVerEvolucion()
+  );
 
   readonly resumen = signal<DashboardResumenDto | null>(null);
   readonly isLoadingResumen = signal(false);
@@ -53,33 +68,35 @@ export class DashboardComponent implements OnInit {
   readonly evolucion = signal<EvolucionComercialDto[]>([]);
   readonly isLoadingEvolucion = signal(false);
   readonly evolucionError = signal('');
+
   readonly isRefreshing = computed(() =>
-  this.isLoadingResumen() ||
-  this.isLoadingAlertas() ||
-  this.isLoadingEvolucion()
-);
+    this.isLoadingResumen() ||
+    this.isLoadingAlertas() ||
+    this.isLoadingEvolucion()
+  );
+
   readonly maximoEvolucion = computed(() =>
-  Math.max(
-    0,
-    ...this.evolucion().map(item =>
-      Math.max(item.ventas, item.compras)
+    Math.max(
+      0,
+      ...this.evolucion().map(item =>
+        Math.max(item.ventas, item.compras)
+      )
     )
-  )
-);
+  );
 
-readonly totalVentasPeriodo = computed(() =>
-  this.evolucion().reduce(
-    (total, item) => total + item.ventas,
-    0
-  )
-);
+  readonly totalVentasPeriodo = computed(() =>
+    this.evolucion().reduce(
+      (total, item) => total + item.ventas,
+      0
+    )
+  );
 
-readonly totalComprasPeriodo = computed(() =>
-  this.evolucion().reduce(
-    (total, item) => total + item.compras,
-    0
-  )
-);
+  readonly totalComprasPeriodo = computed(() =>
+    this.evolucion().reduce(
+      (total, item) => total + item.compras,
+      0
+    )
+  );
 
   readonly currencyFormatter = new Intl.NumberFormat('es-AR', {
     style: 'currency',
@@ -97,27 +114,27 @@ readonly totalComprasPeriodo = computed(() =>
   }).format(new Date());
 
   ngOnInit(): void {
+    this.refreshDashboard();
+  }
+
+  refreshDashboard(): void {
+    if (
+      this.isRefreshing() ||
+      !this.puedeActualizarDashboard()
+    ) {
+      return;
+    }
+
     this.loadResumen();
     this.loadAlertas();
     this.loadEvolucion();
   }
 
-  toggleSidebar(): void {
-    this.sidebarOpen.update(value => !value);
-  }
-  
-  refreshDashboard(): void {
-  if (this.isRefreshing()) {
-    return;
-  }
-
-  this.loadResumen();
-  this.loadAlertas();
-  this.loadEvolucion();
-}
-
   loadResumen(): void {
-    if (this.isLoadingResumen()) {
+    if (
+      !this.puedeVerResumen() ||
+      this.isLoadingResumen()
+    ) {
       return;
     }
 
@@ -142,7 +159,10 @@ readonly totalComprasPeriodo = computed(() =>
   }
 
   loadAlertas(): void {
-    if (this.isLoadingAlertas()) {
+    if (
+      !this.puedeVerAlertas() ||
+      this.isLoadingAlertas()
+    ) {
       return;
     }
 
@@ -167,7 +187,11 @@ readonly totalComprasPeriodo = computed(() =>
   }
 
   cambiarPeriodo(periodo: PeriodoDashboard): void {
-    if (this.isLoadingEvolucion() || this.periodo() === periodo) {
+    if (
+      !this.puedeVerEvolucion() ||
+      this.isLoadingEvolucion() ||
+      this.periodo() === periodo
+    ) {
       return;
     }
 
@@ -176,7 +200,10 @@ readonly totalComprasPeriodo = computed(() =>
   }
 
   loadEvolucion(): void {
-    if (this.isLoadingEvolucion()) {
+    if (
+      !this.puedeVerEvolucion() ||
+      this.isLoadingEvolucion()
+    ) {
       return;
     }
 
@@ -228,30 +255,6 @@ readonly totalComprasPeriodo = computed(() =>
           error.status === 403
             ? 'No tenés permisos para consultar los reportes.'
             : 'No se pudo cargar la evolución comercial.'
-        );
-      }
-    });
-  }
-
-  logout(): void {
-    if (this.isLoggingOut()) {
-      return;
-    }
-
-    this.errorMessage.set('');
-    this.isLoggingOut.set(true);
-
-    this.authService.logout().pipe(
-      finalize(() => this.isLoggingOut.set(false))
-    ).subscribe({
-      next: () => {
-        void this.router.navigate(['/login'], {
-          replaceUrl: true
-        });
-      },
-      error: () => {
-        this.errorMessage.set(
-          'No se pudo cerrar la sesión. Intentá nuevamente.'
         );
       }
     });

@@ -1,12 +1,12 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { DashboardComponent } from './dashboard.component';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { Permisos } from '../../core/constants/permisos.constants';
 
 import {
   DashboardResumenDto,
@@ -18,6 +18,10 @@ import {
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
   let fixture: ComponentFixture<DashboardComponent>;
+
+  const permisosMock = signal<readonly string[]>(
+    Object.values(Permisos)
+  );
 
   const resumenMock: DashboardResumenDto = {
     productos: {
@@ -62,11 +66,10 @@ describe('DashboardComponent', () => {
       apellido: 'Prueba',
       nombreUsuario: 'usuarioPrueba'
     }),
-    logout: vi.fn((): Observable<void> => of(undefined))
-  };
 
-  const routerMock = {
-    navigate: vi.fn().mockResolvedValue(true)
+    hasPermission: vi.fn((codigo: string): boolean =>
+      permisosMock().includes(codigo)
+    )
   };
 
   const dashboardServiceMock = {
@@ -118,6 +121,8 @@ describe('DashboardComponent', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
+    permisosMock.set(Object.values(Permisos));
+
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
@@ -128,10 +133,6 @@ describe('DashboardComponent', () => {
         {
           provide: DashboardService,
           useValue: dashboardServiceMock
-        },
-        {
-          provide: Router,
-          useValue: routerMock
         }
       ]
     }).compileComponents();
@@ -150,9 +151,11 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
 
     const elemento = fixture.nativeElement as HTMLElement;
+    const bienvenida = elemento.querySelector('.welcome-information h2');
 
-    expect(elemento.textContent).toContain('Usuario Prueba');
-    expect(elemento.textContent).toContain('usuarioPrueba');
+    expect(bienvenida?.textContent).toContain(
+      'Bienvenido, Usuario Prueba'
+    );
   });
 
   it('debe mostrar una única sección de bienvenida', () => {
@@ -215,6 +218,7 @@ describe('DashboardComponent', () => {
 
     expect(elemento.textContent).toContain('Resumen comercial');
     expect(elemento.textContent).toContain('Alertas de inventario');
+    expect(elemento.textContent).toContain('Evolución comercial');
   });
 
   it('debe mostrar el inventario sin alertas', () => {
@@ -456,71 +460,226 @@ describe('DashboardComponent', () => {
     expect(component.isRefreshing()).toBe(false);
   });
 
-  it('debe ocultar y mostrar el menú lateral', () => {
+  it('debe mostrar únicamente las alertas para un usuario con permiso de consulta de productos', () => {
+    permisosMock.set([
+      Permisos.ProductosVer
+    ]);
+
     fixture.detectChanges();
 
-    expect(component.sidebarOpen()).toBe(true);
+    const elemento = fixture.nativeElement as HTMLElement;
 
-    component.toggleSidebar();
+    expect(component.puedeVerResumen()).toBe(false);
+    expect(component.puedeVerAlertas()).toBe(true);
+    expect(component.puedeVerEvolucion()).toBe(false);
+    expect(component.puedeActualizarDashboard()).toBe(true);
 
-    expect(component.sidebarOpen()).toBe(false);
+    expect(
+      dashboardServiceMock.getAlertasInventario
+    ).toHaveBeenCalledTimes(1);
 
-    component.toggleSidebar();
+    expect(
+      dashboardServiceMock.getResumen
+    ).not.toHaveBeenCalled();
 
-    expect(component.sidebarOpen()).toBe(true);
+    expect(
+      dashboardServiceMock.getReporteVentas
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getReporteCompras
+    ).not.toHaveBeenCalled();
+
+    expect(
+      elemento.querySelectorAll('.summary-card').length
+    ).toBe(0);
+
+    expect(elemento.textContent).toContain(
+      'Alertas de inventario'
+    );
+
+    expect(elemento.textContent).not.toContain(
+      'Resumen comercial'
+    );
+
+    expect(elemento.textContent).not.toContain(
+      'Evolución comercial'
+    );
+
+    expect(
+      elemento.querySelector('.dashboard-panels-single')
+    ).not.toBeNull();
+
+    expect(
+      elemento.querySelector('.refresh-button')
+    ).not.toBeNull();
   });
 
-  it('debe cerrar sesión y navegar al login', () => {
+  it('debe mostrar el resumen y la evolución para un usuario con permiso de reportes', () => {
+    permisosMock.set([
+      Permisos.ReportesVer
+    ]);
+
     fixture.detectChanges();
 
-    component.logout();
+    const elemento = fixture.nativeElement as HTMLElement;
 
-    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+    expect(component.puedeVerResumen()).toBe(true);
+    expect(component.puedeVerAlertas()).toBe(false);
+    expect(component.puedeVerEvolucion()).toBe(true);
+    expect(component.puedeActualizarDashboard()).toBe(true);
 
-    expect(routerMock.navigate).toHaveBeenCalledWith(
-      ['/login'],
-      { replaceUrl: true }
+    expect(
+      dashboardServiceMock.getResumen
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      dashboardServiceMock.getReporteVentas
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      dashboardServiceMock.getReporteCompras
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      dashboardServiceMock.getAlertasInventario
+    ).not.toHaveBeenCalled();
+
+    expect(
+      elemento.querySelectorAll('.summary-card').length
+    ).toBe(4);
+
+    expect(elemento.textContent).toContain(
+      'Resumen comercial'
     );
 
-    expect(component.isLoggingOut()).toBe(false);
-    expect(component.errorMessage()).toBe('');
+    expect(elemento.textContent).toContain(
+      'Evolución comercial'
+    );
+
+    expect(elemento.textContent).not.toContain(
+      'Alertas de inventario'
+    );
+
+    expect(
+      elemento.querySelector('.dashboard-panels-single')
+    ).not.toBeNull();
   });
 
-  it('debe manejar errores al cerrar sesión', () => {
-    authServiceMock.logout.mockReturnValueOnce(
-      throwError(() => ({ status: 500 }))
-    );
+  it('debe mostrar un Dashboard básico cuando el usuario no tiene permisos', () => {
+    permisosMock.set([]);
 
     fixture.detectChanges();
 
-    component.logout();
+    const elemento = fixture.nativeElement as HTMLElement;
 
-    expect(component.errorMessage()).toBe(
-      'No se pudo cerrar la sesión. Intentá nuevamente.'
+    expect(component.puedeVerResumen()).toBe(false);
+    expect(component.puedeVerAlertas()).toBe(false);
+    expect(component.puedeVerEvolucion()).toBe(false);
+    expect(component.puedeActualizarDashboard()).toBe(false);
+
+    expect(
+      dashboardServiceMock.getResumen
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getAlertasInventario
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getReporteVentas
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getReporteCompras
+    ).not.toHaveBeenCalled();
+
+    expect(elemento.textContent).toContain(
+      'Bienvenido, Usuario Prueba'
     );
 
-    expect(component.isLoggingOut()).toBe(false);
-    expect(routerMock.navigate).not.toHaveBeenCalled();
+    expect(elemento.textContent).toContain(
+      'Panel de control'
+    );
+
+    expect(
+      elemento.querySelector('.refresh-button')
+    ).toBeNull();
+
+    expect(
+      elemento.querySelector('.summary-grid')
+    ).toBeNull();
+
+    expect(
+      elemento.querySelector('.dashboard-panels')
+    ).toBeNull();
+
+    expect(
+      elemento.querySelector('.dashboard-chart')
+    ).toBeNull();
   });
 
-  it('debe impedir solicitudes duplicadas de cierre de sesión', () => {
-    const respuestaPendiente = new Subject<void>();
-
-    authServiceMock.logout.mockReturnValueOnce(
-      respuestaPendiente.asObservable()
-    );
+  it('debe actualizar únicamente los datos autorizados', () => {
+    permisosMock.set([
+      Permisos.ProductosVer
+    ]);
 
     fixture.detectChanges();
 
-    component.logout();
-    component.logout();
+    component.refreshDashboard();
 
-    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
-    expect(component.isLoggingOut()).toBe(true);
+    expect(
+      dashboardServiceMock.getAlertasInventario
+    ).toHaveBeenCalledTimes(2);
 
-    respuestaPendiente.next(undefined);
-    respuestaPendiente.complete();
+    expect(
+      dashboardServiceMock.getResumen
+    ).not.toHaveBeenCalled();
 
-    expect(component.isLoggingOut()).toBe(false);
+    expect(
+      dashboardServiceMock.getReporteVentas
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getReporteCompras
+    ).not.toHaveBeenCalled();
+
+    expect(component.resumenError()).toBe('');
+    expect(component.evolucionError()).toBe('');
+    expect(component.isRefreshing()).toBe(false);
+  });
+
+  it('debe impedir la ejecución directa de operaciones sin permisos', () => {
+    permisosMock.set([]);
+
+    fixture.detectChanges();
+
+    component.loadResumen();
+    component.loadAlertas();
+    component.loadEvolucion();
+    component.cambiarPeriodo(15);
+    component.refreshDashboard();
+
+    expect(
+      dashboardServiceMock.getResumen
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getAlertasInventario
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getReporteVentas
+    ).not.toHaveBeenCalled();
+
+    expect(
+      dashboardServiceMock.getReporteCompras
+    ).not.toHaveBeenCalled();
+
+    expect(component.periodo()).toBe(7);
+    expect(component.resumen()).toBeNull();
+    expect(component.alertas()).toBeNull();
+    expect(component.evolucion()).toHaveLength(0);
+    expect(component.isRefreshing()).toBe(false);
   });
 });
