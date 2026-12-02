@@ -17,6 +17,7 @@ import { ProductoService } from '../../core/services/producto.service';
 import { Permisos } from '../../core/constants/permisos.constants';
 import { Producto } from '../../models/producto.model';
 import { ProductoFormularioComponent } from './producto-formulario/producto-formulario.component';
+import { ProductoDetalleComponent } from './producto-detalle/producto-detalle.component';
 
 type FiltroEstado = 'todos' | 'activos' | 'inactivos';
 
@@ -38,7 +39,10 @@ type TamanoPagina = 10 | 25 | 50;
 @Component({
   selector: 'app-productos',
   standalone: true,
-  imports: [ProductoFormularioComponent],
+  imports: [
+    ProductoFormularioComponent,
+    ProductoDetalleComponent
+  ],
   templateUrl: './productos.component.html',
   styleUrl: './productos.component.scss'
 })
@@ -74,6 +78,7 @@ export class ProductosComponent implements OnInit {
   readonly formularioAbierto = signal(false);
   readonly formularioProducto = viewChild(ProductoFormularioComponent);
   readonly mensajeExito = signal<string | null>(null);
+  readonly productoDetalleId = signal<number | null>(null);
 
   readonly busqueda = signal('');
   readonly filtroEstado = signal<FiltroEstado>('todos');
@@ -252,12 +257,24 @@ export class ProductosComponent implements OnInit {
   }
 
   cerrarFormulario(dialogo: HTMLDialogElement): void {
-    if (this.formularioProducto()?.guardando()) {
+  const formulario = this.formularioProducto();
+
+  if (formulario?.guardando()) {
+    return;
+  }
+
+  if (formulario?.tieneCambiosSinGuardar()) {
+    const confirmar = window.confirm(
+      'Tenés cambios sin guardar. ¿Deseás cerrar el formulario y perder los datos ingresados?'
+    );
+
+    if (!confirmar) {
       return;
     }
-
-    dialogo.close();
   }
+
+  dialogo.close();
+}
 
   alCancelarFormulario(
     evento: Event,
@@ -456,4 +473,25 @@ export class ProductosComponent implements OnInit {
   formatearCantidad(cantidad: number): string {
     return this.formatoCantidad.format(cantidad);
   }
+  abrirDetalle(
+  producto: Producto,
+  dialogo: HTMLDialogElement
+): void {
+  if (dialogo.open) {
+    return;
+  }
+
+  dialogo.showModal();
+  this.productoDetalleId.set(producto.id);
+}
+
+cerrarDetalle(dialogo: HTMLDialogElement): void {
+  dialogo.close();
+}
+
+alCerrarDetalle(dialogo: HTMLDialogElement): void {
+  if (!dialogo.open) {
+    this.productoDetalleId.set(null);
+  }
+}
 }

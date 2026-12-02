@@ -9,6 +9,23 @@ export interface Producto {
   fechaCreacion: string;
   activo: boolean;
   categoriaId: number | null;
+  categoria?: {
+  id: number;
+  nombre: string;
+} | null;
+
+unidadMedida?: {
+  id: number;
+  nombre: string;
+  abreviatura: string;
+  permiteFracciones: boolean;
+} | null;
+
+marca?: {
+  id: number;
+  nombre: string;
+  descripcion?: string | null;
+} | null;
   unidadMedidaId: number | null;
   marcaId: number | null;
 }

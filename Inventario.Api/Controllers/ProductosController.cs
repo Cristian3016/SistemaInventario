@@ -156,13 +156,58 @@ namespace Inventario.Api.Controllers
 
         [Permiso(Permisos.ProductosVer)]
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<Producto>> ObtenerProductoPorId(int id)
+        [ProducesResponseType(typeof(ProductoDetalleDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<ProductoDetalleDto>> ObtenerProductoPorId(int id)
         {
             var producto = await _context.Productos
                 .AsNoTracking()
-                .Include(p => p.UnidadMedida)
-                .Include(p => p.Marca)
-                .FirstOrDefaultAsync(p => p.Id == id);
+                .Where(p => p.Id == id)
+                .Select(p => new ProductoDetalleDto
+                {
+                    Id = p.Id,
+                    Nombre = p.Nombre,
+                    Descripcion = p.Descripcion,
+                    CodigoSku = p.CodigoSku,
+                    Precio = p.Precio,
+                    Stock = p.Stock,
+                    StockMinimo = p.StockMinimo,
+                    FechaCreacion = p.FechaCreacion,
+                    Activo = p.Activo,
+
+                    CategoriaId = p.CategoriaId,
+                    Categoria = p.Categoria == null
+                        ? null
+                        : new ProductoDetalleCategoriaDto
+                        {
+                            Id = p.Categoria.Id,
+                            Nombre = p.Categoria.Nombre,
+                            Descripcion = p.Categoria.Descripcion,
+                            CategoriaPadreId = p.Categoria.CategoriaPadreId
+                        },
+
+                    UnidadMedidaId = p.UnidadMedidaId,
+                    UnidadMedida = p.UnidadMedida == null
+                        ? null
+                        : new ProductoDetalleUnidadMedidaDto
+                        {
+                            Id = p.UnidadMedida.Id,
+                            Nombre = p.UnidadMedida.Nombre,
+                            Abreviatura = p.UnidadMedida.Abreviatura,
+                            PermiteFracciones = p.UnidadMedida.PermiteFracciones
+                        },
+
+                    MarcaId = p.MarcaId,
+                    Marca = p.Marca == null
+                        ? null
+                        : new ProductoDetalleMarcaDto
+                        {
+                            Id = p.Marca.Id,
+                            Nombre = p.Marca.Nombre,
+                            Descripcion = p.Marca.Descripcion
+                        }
+                })
+                .FirstOrDefaultAsync();
 
             if (producto == null)
             {

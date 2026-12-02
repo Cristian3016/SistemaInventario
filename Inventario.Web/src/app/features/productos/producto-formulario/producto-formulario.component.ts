@@ -366,4 +366,7 @@ private obtenerMensajeErrorGuardado(
 
     this.actualizarValidacionStock();
   }
+  tieneCambiosSinGuardar(): boolean {
+  return this.formulario.dirty;
+}
 }
