@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { permisoGuard } from './core/guards/permiso.guard';
 import { Permisos } from './core/constants/permisos.constants';
+import { permissionGuard } from './core/guards/permission.guard';
 
 export const routes: Routes = [
   {
@@ -38,7 +39,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/productos/productos.component')
             .then(m => m.ProductosComponent)
-      }
+      },
+      {
+  path: 'categorias',
+  loadComponent: () =>
+    import('./features/categorias/categorias.component').then(
+      (m) => m.CategoriasComponent
+    ),
+  canActivate: [
+    permissionGuard(Permisos.CategoriasGestionar)
+  ],
+},
     ]
   },
   {

@@ -196,19 +196,20 @@ describe('MainLayoutComponent', () => {
     fixture.detectChanges();
 
     expect(obtenerOpcionesMenu()).toEqual([
-      'Dashboard',
-      'Productos',
-      'Inventario',
-      'Compras',
-      'Ventas',
-      'Proveedores',
-      'Clientes',
-      'Caja',
-      'Reportes',
-      'Usuarios',
-      'Roles y permisos',
-      'Auditoría'
-    ]);
+  'Dashboard',
+  'Productos',
+  'Categorías',
+  'Inventario',
+  'Compras',
+  'Ventas',
+  'Proveedores',
+  'Clientes',
+  'Caja',
+  'Reportes',
+  'Usuarios',
+  'Roles y permisos',
+  'Auditoría'
+]);
 
     expect(obtenerSeccionesMenu()).toEqual([
       'PRINCIPAL',
