@@ -6,41 +6,50 @@
     </div>
 
     <div class="header-actions">
-      @if (puedeGestionarProductos()) {
-        <button
-          type="button"
-          class="btn-primary"
-          [disabled]="cargando() || !!error()"
-          (click)="abrirFormulario(dialogoProducto)"
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 5v14"></path>
-            <path d="M5 12h14"></path>
-          </svg>
-
-          Nuevo producto
-        </button>
-      }
-
-      <button
-        type="button"
-        class="btn-secondary"
-        [disabled]="cargando()"
-        (click)="cargarProductos()"
+  @if (puedeGestionarProductos()) {
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="
+        cargando() ||
+        !!error() ||
+        cargandoEdicion() ||
+        cambiandoEstadoId() !== null
+      "
+      (click)="abrirFormulario(dialogoProducto)"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
       >
-        Actualizar
-      </button>
-    </div>
+        <path d="M12 5v14"></path>
+        <path d="M5 12h14"></path>
+      </svg>
+
+      Nuevo producto
+    </button>
+  }
+
+  <button
+    type="button"
+    class="btn-secondary"
+    [disabled]="
+      cargando() ||
+      cargandoEdicion() ||
+      cambiandoEstadoId() !== null
+    "
+    (click)="cargarProductos()"
+  >
+    Actualizar
+  </button>
+</div>
   </header>
 
   @if (mensajeExito()) {
@@ -61,7 +70,7 @@
       </svg>
 
       <div class="success-notification-content">
-        <strong>Producto registrado correctamente</strong>
+        <strong>{{ tituloNotificacion() }}</strong>
         <span>{{ mensajeExito() }}</span>
       </div>
 
@@ -87,6 +96,44 @@
           <path d="m6 6 12 12"></path>
         </svg>
       </button>
+    </div>
+  }
+  @if (errorEstado()) {
+  <div class="error-state" role="alert">
+    <h3>No se pudo cambiar el estado del producto</h3>
+
+    <p>{{ errorEstado() }}</p>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      (click)="cerrarErrorEstado()"
+    >
+      Cerrar
+    </button>
+  </div>
+}
+
+  @if (errorEdicion()) {
+    <div class="error-state" role="alert">
+      <h3>No se pudo abrir la edición del producto</h3>
+
+      <p>{{ errorEdicion() }}</p>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="cerrarErrorEdicion()"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  @if (cargandoEdicion()) {
+    <div class="loading-state" role="status">
+      <div class="loading-spinner"></div>
+      <p>Cargando los datos del producto...</p>
     </div>
   }
 
@@ -409,6 +456,7 @@
                   (click)="cambiarOrden('id')"
                 >
                   ID
+
                   <span class="sort-icon" aria-hidden="true">
                     {{ columnaOrden() === 'id'
                       ? (direccionOrden() === 'asc' ? '↑' : '↓')
@@ -428,6 +476,7 @@
                   (click)="cambiarOrden('nombre')"
                 >
                   Producto
+
                   <span class="sort-icon" aria-hidden="true">
                     {{ columnaOrden() === 'nombre'
                       ? (direccionOrden() === 'asc' ? '↑' : '↓')
@@ -447,6 +496,7 @@
                   (click)="cambiarOrden('codigoSku')"
                 >
                   SKU
+
                   <span class="sort-icon" aria-hidden="true">
                     {{ columnaOrden() === 'codigoSku'
                       ? (direccionOrden() === 'asc' ? '↑' : '↓')
@@ -466,6 +516,7 @@
                   (click)="cambiarOrden('precio')"
                 >
                   Precio (ARS)
+
                   <span class="sort-icon" aria-hidden="true">
                     {{ columnaOrden() === 'precio'
                       ? (direccionOrden() === 'asc' ? '↑' : '↓')
@@ -485,6 +536,7 @@
                   (click)="cambiarOrden('stock')"
                 >
                   Stock
+
                   <span class="sort-icon" aria-hidden="true">
                     {{ columnaOrden() === 'stock'
                       ? (direccionOrden() === 'asc' ? '↑' : '↓')
@@ -504,6 +556,7 @@
                   (click)="cambiarOrden('stockMinimo')"
                 >
                   Stock mínimo
+
                   <span class="sort-icon" aria-hidden="true">
                     {{ columnaOrden() === 'stockMinimo'
                       ? (direccionOrden() === 'asc' ? '↑' : '↓')
@@ -523,6 +576,7 @@
                   (click)="cambiarOrden('activo')"
                 >
                   Estado
+
                   <span class="sort-icon" aria-hidden="true">
                     {{ columnaOrden() === 'activo'
                       ? (direccionOrden() === 'asc' ? '↑' : '↓')
@@ -530,6 +584,7 @@
                   </span>
                 </button>
               </th>
+
               <th scope="col" class="columna-acciones">
                 Acciones
               </th>
@@ -561,7 +616,9 @@
                   </span>
                 </td>
 
-                <td>{{ formatearCantidad(producto.stockMinimo) }}</td>
+                <td>
+                  {{ formatearCantidad(producto.stockMinimo) }}
+                </td>
 
                 <td>
                   <span
@@ -572,12 +629,14 @@
                     {{ producto.activo ? 'Activo' : 'Inactivo' }}
                   </span>
                 </td>
+
                 <td class="columna-acciones">
   <div class="acciones-producto">
     <button
       type="button"
       class="btn-accion btn-detalle"
       title="Ver detalle"
+      [disabled]="cargandoEdicion() || cambiandoEstadoId() !== null"
       [attr.aria-label]="'Ver detalle de ' + producto.nombre"
       (click)="abrirDetalle(producto, dialogoDetalle)"
     >
@@ -592,10 +651,85 @@
         stroke-linejoin="round"
         aria-hidden="true"
       >
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
-        <circle cx="12" cy="12" r="3"/>
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
       </svg>
     </button>
+
+    @if (puedeGestionarProductos()) {
+      <button
+        type="button"
+        class="btn-accion btn-editar"
+        [title]="producto.activo
+          ? 'Editar producto'
+          : 'No se puede editar un producto inactivo'"
+        [attr.aria-label]="'Editar ' + producto.nombre"
+        [disabled]="
+          !producto.activo ||
+          cargandoEdicion() ||
+          formularioAbierto() ||
+          cambiandoEstadoId() !== null
+        "
+        (click)="abrirEdicion(producto, dialogoProducto)"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m14 5 5 5"></path>
+          <path d="M4 20h4L20 8a2.8 2.8 0 0 0-4-4L4 16v4Z"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="btn-accion"
+        [class.btn-desactivar]="producto.activo"
+        [class.btn-activar]="!producto.activo"
+        [title]="producto.activo
+          ? 'Desactivar producto'
+          : 'Activar producto'"
+        [attr.aria-label]="
+          (producto.activo ? 'Desactivar ' : 'Activar ') +
+          producto.nombre
+        "
+        [disabled]="
+          cargando() ||
+          cargandoEdicion() ||
+          formularioAbierto() ||
+          cambiandoEstadoId() !== null
+        "
+        [attr.aria-busy]="cambiandoEstadoId() === producto.id"
+        (click)="cambiarEstadoProducto(producto)"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9"></circle>
+
+          @if (producto.activo) {
+            <path d="m6 6 12 12"></path>
+          } @else {
+            <path d="m8 12 3 3 5-6"></path>
+          }
+        </svg>
+      </button>
+    }
   </div>
 </td>
               </tr>
@@ -748,7 +882,9 @@
 <dialog
   #dialogoProducto
   class="producto-dialog"
-  aria-label="Registrar nuevo producto"
+  [attr.aria-label]="productoEditar()
+    ? 'Editar producto'
+    : 'Registrar nuevo producto'"
   (close)="alCerrarFormulario()"
   (cancel)="alCancelarFormulario($event, dialogoProducto)"
 >
@@ -778,10 +914,13 @@
     </button>
 
     <app-producto-formulario
+      [productoEditar]="productoEditar()"
       (productoCreado)="alCrearProducto($event, dialogoProducto)"
+      (productoActualizado)="alActualizarProducto($event, dialogoProducto)"
     ></app-producto-formulario>
   }
 </dialog>
+
 <dialog
   #dialogoDetalle
   class="producto-dialog detalle-dialog"
@@ -807,8 +946,8 @@
         stroke-linejoin="round"
         aria-hidden="true"
       >
-        <path d="m18 6-12 12"/>
-        <path d="m6 6 12 12"/>
+        <path d="m18 6-12 12"></path>
+        <path d="m6 6 12 12"></path>
       </svg>
     </button>
 

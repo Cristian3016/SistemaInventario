@@ -21,7 +21,11 @@ import { ProductoDetalleComponent } from './producto-detalle/producto-detalle.co
 
 type FiltroEstado = 'todos' | 'activos' | 'inactivos';
 
-type FiltroStock = 'todos' | 'con-stock' | 'stock-bajo' | 'sin-stock';
+type FiltroStock =
+  | 'todos'
+  | 'con-stock'
+  | 'stock-bajo'
+  | 'sin-stock';
 
 type ColumnaOrden =
   | 'id'
@@ -75,10 +79,20 @@ export class ProductosComponent implements OnInit {
   readonly productos = signal<Producto[]>([]);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
+
   readonly formularioAbierto = signal(false);
   readonly formularioProducto = viewChild(ProductoFormularioComponent);
+
   readonly mensajeExito = signal<string | null>(null);
+  readonly tituloNotificacion = signal('Producto registrado correctamente');
+
   readonly productoDetalleId = signal<number | null>(null);
+
+  readonly productoEditar = signal<Producto | null>(null);
+  readonly cargandoEdicion = signal(false);
+  readonly errorEdicion = signal<string | null>(null);
+  readonly cambiandoEstadoId = signal<number | null>(null);
+  readonly errorEstado = signal<string | null>(null);
 
   readonly busqueda = signal('');
   readonly filtroEstado = signal<FiltroEstado>('todos');
@@ -247,34 +261,118 @@ export class ProductosComponent implements OnInit {
   abrirFormulario(dialogo: HTMLDialogElement): void {
     if (
       !this.puedeGestionarProductos() ||
+      this.cargandoEdicion() ||
+      this.formularioAbierto() ||
       dialogo.open
     ) {
       return;
     }
 
+    this.productoEditar.set(null);
+    this.errorEdicion.set(null);
+
     dialogo.showModal();
     this.formularioAbierto.set(true);
   }
 
-  cerrarFormulario(dialogo: HTMLDialogElement): void {
-  const formulario = this.formularioProducto();
-
-  if (formulario?.guardando()) {
-    return;
-  }
-
-  if (formulario?.tieneCambiosSinGuardar()) {
-    const confirmar = window.confirm(
-      'Tenés cambios sin guardar. ¿Deseás cerrar el formulario y perder los datos ingresados?'
-    );
-
-    if (!confirmar) {
+  abrirEdicion(
+    producto: Producto,
+    dialogo: HTMLDialogElement
+  ): void {
+    if (
+      !this.puedeGestionarProductos() ||
+      !producto.activo ||
+      this.cargandoEdicion() ||
+      this.formularioAbierto() ||
+      dialogo.open
+    ) {
       return;
     }
+
+    this.errorEdicion.set(null);
+    this.cargandoEdicion.set(true);
+
+    this.productoService.obtenerProductoPorId(producto.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.cargandoEdicion.set(false))
+      )
+      .subscribe({
+        next: resultado => {
+          if (
+            !this.puedeGestionarProductos() ||
+            dialogo.open ||
+            this.formularioAbierto()
+          ) {
+            return;
+          }
+
+          if (!resultado.activo) {
+            this.errorEdicion.set(
+              'No se puede modificar un producto inactivo. Primero debes activarlo.'
+            );
+            return;
+          }
+
+          this.productoEditar.set(resultado);
+
+          dialogo.showModal();
+          this.formularioAbierto.set(true);
+        },
+        error: (error: HttpErrorResponse) => {
+          switch (error.status) {
+            case 0:
+              this.errorEdicion.set(
+                'No se pudo establecer conexión con el servidor.'
+              );
+              break;
+
+            case 401:
+              this.errorEdicion.set(
+                'Tu sesión no es válida o ha expirado.'
+              );
+              break;
+
+            case 403:
+              this.errorEdicion.set(
+                'No tenés permisos para consultar el producto.'
+              );
+              break;
+
+            case 404:
+              this.errorEdicion.set(
+                'El producto no fue encontrado.'
+              );
+              break;
+
+            default:
+              this.errorEdicion.set(
+                'No se pudo cargar el producto para editar. Intente nuevamente.'
+              );
+          }
+        }
+      });
   }
 
-  dialogo.close();
-}
+  cerrarFormulario(dialogo: HTMLDialogElement): void {
+    const formulario = this.formularioProducto();
+
+    if (formulario?.guardando()) {
+      return;
+    }
+
+    if (formulario?.tieneCambiosSinGuardar()) {
+      const confirmar = window.confirm(
+        'Tenés cambios sin guardar. ¿Deseás cerrar el formulario y perder los datos ingresados?'
+      );
+
+      if (!confirmar) {
+        return;
+      }
+    }
+
+    dialogo.close();
+  }
 
   alCancelarFormulario(
     evento: Event,
@@ -287,12 +385,17 @@ export class ProductosComponent implements OnInit {
 
   alCerrarFormulario(): void {
     this.formularioAbierto.set(false);
+    this.productoEditar.set(null);
   }
 
   alCrearProducto(
     producto: Producto,
     dialogo: HTMLDialogElement
   ): void {
+    this.tituloNotificacion.set(
+      'Producto registrado correctamente'
+    );
+
     this.mensajeExito.set(
       `El producto "${producto.nombre}" se registró correctamente.`
     );
@@ -301,8 +404,149 @@ export class ProductosComponent implements OnInit {
     this.cargarProductos();
   }
 
+  alActualizarProducto(
+    id: number,
+    dialogo: HTMLDialogElement
+  ): void {
+    this.tituloNotificacion.set(
+      'Producto actualizado correctamente'
+    );
+
+    this.mensajeExito.set(
+      `El producto #${id} se actualizó correctamente.`
+    );
+
+    dialogo.close();
+    this.cargarProductos();
+  }
+
   cerrarNotificacion(): void {
     this.mensajeExito.set(null);
+  }
+
+  cerrarErrorEdicion(): void {
+    this.errorEdicion.set(null);
+  }
+  cambiarEstadoProducto(producto: Producto): void {
+  if (
+    !this.puedeGestionarProductos() ||
+    this.cambiandoEstadoId() !== null ||
+    this.cargando() ||
+    this.cargandoEdicion() ||
+    this.formularioAbierto()
+  ) {
+    return;
+  }
+
+  const accion = producto.activo ? 'desactivar' : 'activar';
+
+  const confirmar = window.confirm(
+    `¿Deseás ${accion} el producto "${producto.nombre}"?`
+  );
+
+  if (!confirmar) {
+    return;
+  }
+
+  this.errorEstado.set(null);
+  this.mensajeExito.set(null);
+  this.cambiandoEstadoId.set(producto.id);
+
+  const solicitud = producto.activo
+    ? this.productoService.desactivarProducto(producto.id)
+    : this.productoService.activarProducto(producto.id);
+
+  solicitud
+    .pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.cambiandoEstadoId.set(null))
+    )
+    .subscribe({
+      next: resultado => {
+        this.tituloNotificacion.set(
+          resultado.activo
+            ? 'Producto activado correctamente'
+            : 'Producto desactivado correctamente'
+        );
+
+        this.mensajeExito.set(resultado.mensaje);
+
+        this.productos.update(productos =>
+          productos.map(item =>
+            item.id === producto.id
+              ? { ...item, activo: resultado.activo }
+              : item
+          )
+        );
+
+        this.ajustarPaginaActual();
+        this.cargarProductos();
+      },
+      error: (error: HttpErrorResponse) => {
+        switch (error.status) {
+          case 0:
+            this.errorEstado.set(
+              'Se perdió la conexión con el servidor. Actualizá el listado antes de volver a intentarlo.'
+            );
+            break;
+
+          case 401:
+            this.errorEstado.set(
+              'Tu sesión no es válida o ha expirado.'
+            );
+            break;
+
+          case 403:
+            this.errorEstado.set(
+              'No tenés permisos para cambiar el estado del producto.'
+            );
+            break;
+
+          case 404:
+            this.errorEstado.set(
+              'El producto no fue encontrado.'
+            );
+            break;
+
+          default:
+            this.errorEstado.set(
+              typeof error.error === 'string' && error.error.trim()
+                ? error.error
+                : 'No se pudo cambiar el estado del producto.'
+            );
+        }
+      }
+    });
+}
+
+cerrarErrorEstado(): void {
+  this.errorEstado.set(null);
+}
+
+  abrirDetalle(
+    producto: Producto,
+    dialogo: HTMLDialogElement
+  ): void {
+    if (
+      dialogo.open ||
+      this.cargandoEdicion() ||
+      this.formularioAbierto()
+    ) {
+      return;
+    }
+
+    dialogo.showModal();
+    this.productoDetalleId.set(producto.id);
+  }
+
+  cerrarDetalle(dialogo: HTMLDialogElement): void {
+    dialogo.close();
+  }
+
+  alCerrarDetalle(dialogo: HTMLDialogElement): void {
+    if (!dialogo.open) {
+      this.productoDetalleId.set(null);
+    }
   }
 
   reintentar(): void {
@@ -473,25 +717,4 @@ export class ProductosComponent implements OnInit {
   formatearCantidad(cantidad: number): string {
     return this.formatoCantidad.format(cantidad);
   }
-  abrirDetalle(
-  producto: Producto,
-  dialogo: HTMLDialogElement
-): void {
-  if (dialogo.open) {
-    return;
-  }
-
-  dialogo.showModal();
-  this.productoDetalleId.set(producto.id);
-}
-
-cerrarDetalle(dialogo: HTMLDialogElement): void {
-  dialogo.close();
-}
-
-alCerrarDetalle(dialogo: HTMLDialogElement): void {
-  if (!dialogo.open) {
-    this.productoDetalleId.set(null);
-  }
-}
 }

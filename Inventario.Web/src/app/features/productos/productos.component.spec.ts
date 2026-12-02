@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { ProductosComponent } from './productos.component';
@@ -22,8 +23,11 @@ describe('ProductosComponent', () => {
   };
 
   const productoServiceMock = {
-    obtenerProductos: vi.fn(() => of<Producto[]>([]))
-  };
+  obtenerProductos: vi.fn(() => of<Producto[]>([])),
+  obtenerProductoPorId: vi.fn(),
+  activarProducto: vi.fn(),
+  desactivarProducto: vi.fn()
+};
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -302,4 +306,287 @@ describe('ProductosComponent', () => {
       expect(component.productoDetalleId()).toBe(32);
     });
   });
+  describe('Edición de productos', () => {
+  const producto = {
+    id: 32,
+    nombre: 'Amoladora angular Makita',
+    precio: 97000.50,
+    stock: 10,
+    activo: true
+  } as Producto;
+
+  const crearDialogo = (
+    abierto: boolean = false
+  ): HTMLDialogElement => {
+    return {
+      open: abierto,
+      showModal: vi.fn(),
+      close: vi.fn()
+    } as unknown as HTMLDialogElement;
+  };
+
+  beforeEach(() => {
+    productoServiceMock.obtenerProductoPorId.mockReset();
+
+    productoServiceMock.obtenerProductoPorId.mockReturnValue(
+      of(producto)
+    );
+  });
+
+  it('debe iniciar sin un producto seleccionado para editar', () => {
+    expect(component.productoEditar()).toBeNull();
+    expect(component.cargandoEdicion()).toBe(false);
+  });
+
+  it('debe consultar el producto y abrir el formulario de edición', () => {
+    const dialogo = crearDialogo();
+
+    component.abrirEdicion(producto, dialogo);
+
+    expect(
+      productoServiceMock.obtenerProductoPorId
+    ).toHaveBeenCalledWith(32);
+
+    expect(component.productoEditar()).toEqual(producto);
+    expect(component.formularioAbierto()).toBe(true);
+    expect(dialogo.showModal).toHaveBeenCalledTimes(1);
+    expect(component.cargandoEdicion()).toBe(false);
+  });
+
+  it('debe impedir editar productos sin permiso de gestión', () => {
+    permisosMock.set([Permisos.ProductosVer]);
+
+    const dialogo = crearDialogo();
+
+    component.abrirEdicion(producto, dialogo);
+
+    expect(
+      productoServiceMock.obtenerProductoPorId
+    ).not.toHaveBeenCalled();
+
+    expect(dialogo.showModal).not.toHaveBeenCalled();
+  });
+
+  it('debe impedir editar productos inactivos', () => {
+    const dialogo = crearDialogo();
+
+    component.abrirEdicion(
+      { ...producto, activo: false },
+      dialogo
+    );
+
+    expect(
+      productoServiceMock.obtenerProductoPorId
+    ).not.toHaveBeenCalled();
+
+    expect(dialogo.showModal).not.toHaveBeenCalled();
+  });
+
+  it('debe manejar errores al consultar el producto', () => {
+    const dialogo = crearDialogo();
+
+    productoServiceMock.obtenerProductoPorId.mockReturnValue(
+      throwError(() => new HttpErrorResponse({
+        status: 404,
+        error: 'Producto no encontrado.'
+      }))
+    );
+
+    component.abrirEdicion(producto, dialogo);
+
+    expect(component.errorEdicion()).not.toBeNull();
+    expect(component.cargandoEdicion()).toBe(false);
+    expect(dialogo.showModal).not.toHaveBeenCalled();
+  });
+
+  it('debe mostrar una notificación después de actualizar', () => {
+    const dialogo = crearDialogo(true);
+
+    component.alActualizarProducto(32, dialogo);
+
+    expect(component.tituloNotificacion()).toBe(
+      'Producto actualizado correctamente'
+    );
+
+    expect(dialogo.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('debe actualizar el listado después de editar', () => {
+    const dialogo = crearDialogo(true);
+
+    component.alActualizarProducto(32, dialogo);
+
+    expect(
+      productoServiceMock.obtenerProductos
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('debe limpiar el estado de edición al cerrar el formulario', () => {
+  component.productoEditar.set(producto);
+  component.formularioAbierto.set(true);
+
+  component.alCerrarFormulario();
+
+  expect(component.productoEditar()).toBeNull();
+  expect(component.formularioAbierto()).toBe(false);
+});
+describe('Activación y desactivación de productos', () => {
+  const producto = {
+    id: 32,
+    nombre: 'Amoladora angular Makita',
+    activo: true
+  } as Producto;
+
+  beforeEach(() => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    productoServiceMock.activarProducto.mockReset();
+    productoServiceMock.desactivarProducto.mockReset();
+
+    productoServiceMock.activarProducto.mockReturnValue(
+      of({
+        mensaje: 'Producto activado correctamente.',
+        productoId: 32,
+        nombre: producto.nombre,
+        activo: true
+      })
+    );
+
+    productoServiceMock.desactivarProducto.mockReturnValue(
+      of({
+        mensaje: 'Producto desactivado correctamente.',
+        productoId: 32,
+        nombre: producto.nombre,
+        activo: false
+      })
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('debe iniciar sin un cambio de estado en progreso', () => {
+    expect(component.cambiandoEstadoId()).toBeNull();
+    expect(component.errorEstado()).toBeNull();
+  });
+
+  it('debe solicitar confirmación antes de cambiar el estado', () => {
+    component.cambiarEstadoProducto(producto);
+
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('debe cancelar la operación si el usuario no confirma', () => {
+    vi.mocked(window.confirm).mockReturnValue(false);
+
+    component.cambiarEstadoProducto(producto);
+
+    expect(
+      productoServiceMock.desactivarProducto
+    ).not.toHaveBeenCalled();
+
+    expect(
+      productoServiceMock.activarProducto
+    ).not.toHaveBeenCalled();
+  });
+
+  it('debe desactivar un producto activo', () => {
+    component.cambiarEstadoProducto(producto);
+
+    expect(
+      productoServiceMock.desactivarProducto
+    ).toHaveBeenCalledWith(32);
+
+    expect(component.tituloNotificacion()).toBe(
+      'Producto desactivado correctamente'
+    );
+  });
+
+  it('debe activar un producto inactivo', () => {
+    component.cambiarEstadoProducto({
+      ...producto,
+      activo: false
+    });
+
+    expect(
+      productoServiceMock.activarProducto
+    ).toHaveBeenCalledWith(32);
+
+    expect(component.tituloNotificacion()).toBe(
+      'Producto activado correctamente'
+    );
+  });
+
+  it('debe impedir cambiar el estado sin permisos', () => {
+    permisosMock.set([Permisos.ProductosVer]);
+
+    component.cambiarEstadoProducto(producto);
+
+    expect(window.confirm).not.toHaveBeenCalled();
+
+    expect(
+      productoServiceMock.desactivarProducto
+    ).not.toHaveBeenCalled();
+  });
+
+  it('debe impedir solicitudes duplicadas', () => {
+    component.cambiandoEstadoId.set(32);
+
+    component.cambiarEstadoProducto(producto);
+
+    expect(window.confirm).not.toHaveBeenCalled();
+
+    expect(
+      productoServiceMock.desactivarProducto
+    ).not.toHaveBeenCalled();
+  });
+
+  it('debe actualizar el listado después del cambio de estado', () => {
+    component.cambiarEstadoProducto(producto);
+
+    expect(
+      productoServiceMock.obtenerProductos
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('debe mostrar la notificación de éxito', () => {
+    component.cambiarEstadoProducto(producto);
+
+    expect(component.mensajeExito()).toBe(
+      'Producto desactivado correctamente.'
+    );
+  });
+
+  it('debe manejar errores del backend', () => {
+    const mensaje = 'No se puede desactivar el producto.';
+
+    productoServiceMock.desactivarProducto.mockReturnValue(
+      throwError(() => new HttpErrorResponse({
+        status: 409,
+        error: mensaje
+      }))
+    );
+
+    component.cambiarEstadoProducto(producto);
+
+    expect(component.errorEstado()).toBe(mensaje);
+    expect(component.cambiandoEstadoId()).toBeNull();
+  });
+
+  it('debe liberar el estado de procesamiento al finalizar', () => {
+    component.cambiarEstadoProducto(producto);
+
+    expect(component.cambiandoEstadoId()).toBeNull();
+  });
+
+  it('debe permitir cerrar el mensaje de error', () => {
+    component.errorEstado.set('Error de prueba');
+
+    component.cerrarErrorEstado();
+
+    expect(component.errorEstado()).toBeNull();
+  });
+});
+});
 });

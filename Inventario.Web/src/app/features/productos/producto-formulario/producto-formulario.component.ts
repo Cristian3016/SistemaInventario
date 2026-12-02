@@ -4,6 +4,7 @@ import {
   OnInit,
   computed,
   inject,
+  input,
   output,
   signal
 } from '@angular/core';
@@ -27,7 +28,8 @@ import { Marca } from '../../../models/marca.model';
 import { UnidadMedida } from '../../../models/unidad-medida.model';
 import {
   Producto,
-  CrearProducto
+  CrearProducto,
+  ActualizarProducto
 } from '../../../models/producto.model';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -46,7 +48,26 @@ export class ProductoFormularioComponent implements OnInit {
   private readonly unidadMedidaService = inject(UnidadMedidaService);
   private readonly productoService = inject(ProductoService);
 
+  readonly productoEditar = input<Producto | null>(null);
+
   readonly productoCreado = output<Producto>();
+  readonly productoActualizado = output<number>();
+
+  readonly modoEdicion = computed(() =>
+    this.productoEditar() !== null
+  );
+
+  readonly tituloFormulario = computed(() =>
+    this.modoEdicion()
+      ? 'Editar producto'
+      : 'Nuevo producto'
+  );
+
+  readonly descripcionFormulario = computed(() =>
+    this.modoEdicion()
+      ? 'Modificá los datos del producto seleccionado.'
+      : 'Completá los datos para registrar un producto.'
+  );
 
   private readonly validarCantidadEntera: ValidatorFn = control => {
     const valor = control.value;
@@ -151,8 +172,29 @@ export class ProductoFormularioComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.inicializarFormulario();
     this.configurarValidacionStock();
     this.cargarClasificaciones();
+  }
+
+  private inicializarFormulario(): void {
+    const producto = this.productoEditar();
+
+    if (!producto) {
+      return;
+    }
+
+    this.formulario.reset({
+      nombre: producto.nombre,
+      descripcion: producto.descripcion ?? '',
+      codigoSku: producto.codigoSku ?? '',
+      precio: producto.precio,
+      stock: producto.stock,
+      stockMinimo: producto.stockMinimo,
+      categoriaId: producto.categoriaId,
+      marcaId: producto.marcaId,
+      unidadMedidaId: producto.unidadMedidaId
+    });
   }
 
   private configurarValidacionStock(): void {
@@ -247,103 +289,168 @@ export class ProductoFormularioComponent implements OnInit {
   }
 
   guardarProducto(): void {
-  if (
-    this.guardando() ||
-    this.cargandoClasificaciones() ||
-    this.errorClasificaciones()
-  ) {
-    return;
+    if (
+      this.guardando() ||
+      this.cargandoClasificaciones() ||
+      this.errorClasificaciones()
+    ) {
+      return;
+    }
+
+    this.errorGuardado.set(null);
+
+    const producto = this.productoEditar();
+
+    if (producto && !producto.activo) {
+      this.errorGuardado.set(
+        'No se puede modificar un producto inactivo. Primero debes activarlo.'
+      );
+      return;
+    }
+
+    if (producto) {
+      this.formulario.controls.stock.setValue(
+        producto.stock,
+        { emitEvent: false }
+      );
+    }
+
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      return;
+    }
+
+    const valores = this.formulario.getRawValue();
+
+    const datosProducto: CrearProducto = {
+      nombre: valores.nombre.trim(),
+      descripcion: valores.descripcion.trim(),
+      codigoSku: valores.codigoSku.trim() || null,
+      precio: valores.precio,
+      stock: valores.stock,
+      stockMinimo: valores.stockMinimo,
+      categoriaId: valores.categoriaId,
+      marcaId: valores.marcaId,
+      unidadMedidaId: valores.unidadMedidaId
+    };
+
+    if (producto) {
+      this.actualizarProducto(
+        producto.id,
+        datosProducto
+      );
+
+      return;
+    }
+
+    this.crearProducto(datosProducto);
   }
 
-  this.errorGuardado.set(null);
+  private crearProducto(producto: CrearProducto): void {
+    this.guardando.set(true);
 
-  if (this.formulario.invalid) {
-    this.formulario.markAllAsTouched();
-    return;
+    this.productoService.crearProducto(producto)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.guardando.set(false))
+      )
+      .subscribe({
+        next: resultado => {
+          this.formulario.markAsPristine();
+          this.productoCreado.emit(resultado);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.errorGuardado.set(
+            this.obtenerMensajeErrorGuardado(error)
+          );
+        }
+      });
   }
 
-  const valores = this.formulario.getRawValue();
+  private actualizarProducto(
+    id: number,
+    producto: ActualizarProducto
+  ): void {
+    this.guardando.set(true);
 
-  const nuevoProducto: CrearProducto = {
-    nombre: valores.nombre.trim(),
-    descripcion: valores.descripcion.trim(),
-    codigoSku: valores.codigoSku.trim() || null,
-    precio: valores.precio,
-    stock: valores.stock,
-    stockMinimo: valores.stockMinimo,
-    categoriaId: valores.categoriaId,
-    marcaId: valores.marcaId,
-    unidadMedidaId: valores.unidadMedidaId
-  };
+    this.productoService.actualizarProducto(id, producto)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.guardando.set(false))
+      )
+      .subscribe({
+        next: () => {
+          this.formulario.markAsPristine();
+          this.productoActualizado.emit(id);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.errorGuardado.set(
+            this.obtenerMensajeErrorGuardado(error)
+          );
+        }
+      });
+  }
 
-  this.guardando.set(true);
+  private obtenerMensajeErrorGuardado(
+    error: HttpErrorResponse
+  ): string {
+    const respuesta = error.error;
 
-  this.productoService.crearProducto(nuevoProducto)
-    .pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.guardando.set(false))
-    )
-    .subscribe({
-      next: producto => {
-        this.productoCreado.emit(producto);
-      },
-      error: (error: HttpErrorResponse) => {
-        this.errorGuardado.set(
-          this.obtenerMensajeErrorGuardado(error)
-        );
+    let mensajeBackend = '';
+
+    if (typeof respuesta === 'string') {
+      mensajeBackend = respuesta.trim();
+    } else if (respuesta && typeof respuesta === 'object') {
+      if (typeof respuesta.mensaje === 'string') {
+        mensajeBackend = respuesta.mensaje.trim();
+      } else if (typeof respuesta.message === 'string') {
+        mensajeBackend = respuesta.message.trim();
+      } else if (respuesta.errors) {
+        mensajeBackend = Object.values(respuesta.errors)
+          .flat()
+          .filter(
+            (mensaje): mensaje is string =>
+              typeof mensaje === 'string'
+          )
+          .join(' ');
       }
-    });
-}
-private obtenerMensajeErrorGuardado(
-  error: HttpErrorResponse
-): string {
-  const respuesta = error.error;
+    }
 
-  let mensajeBackend = '';
+    switch (error.status) {
+      case 0:
+        return this.modoEdicion()
+          ? 'Se perdió la conexión con el servidor. Verificá si los cambios fueron guardados antes de volver a intentarlo.'
+          : 'Se perdió la conexión con el servidor. Verificá si el producto fue registrado antes de volver a intentarlo.';
 
-  if (typeof respuesta === 'string') {
-    mensajeBackend = respuesta.trim();
-  } else if (respuesta && typeof respuesta === 'object') {
-    if (typeof respuesta.mensaje === 'string') {
-      mensajeBackend = respuesta.mensaje.trim();
-    } else if (typeof respuesta.message === 'string') {
-      mensajeBackend = respuesta.message.trim();
-    } else if (respuesta.errors) {
-      mensajeBackend = Object.values(respuesta.errors)
-        .flat()
-        .filter(
-          (mensaje): mensaje is string =>
-            typeof mensaje === 'string'
-        )
-        .join(' ');
+      case 400:
+        return mensajeBackend ||
+          'Los datos ingresados no son válidos. Revisá el formulario.';
+
+      case 401:
+        return 'Tu sesión no es válida o ha expirado. Iniciá sesión nuevamente.';
+
+      case 403:
+        return this.modoEdicion()
+          ? 'No tenés permisos para modificar productos.'
+          : 'No tenés permisos para registrar productos.';
+
+      case 404:
+        return mensajeBackend ||
+          'El producto no fue encontrado.';
+
+      case 409:
+        return mensajeBackend ||
+          'Existe un conflicto con los datos ingresados.';
+
+      case 500:
+        return 'Ocurrió un error interno en el servidor.';
+
+      default:
+        return this.modoEdicion()
+          ? 'No se pudo actualizar el producto. Intente nuevamente.'
+          : 'No se pudo registrar el producto. Intente nuevamente.';
     }
   }
-
-  switch (error.status) {
-    case 0:
-      return 'Se perdió la conexión con el servidor. Verificá si el producto fue registrado antes de volver a intentarlo.';
-
-    case 400:
-      return mensajeBackend ||
-        'Los datos ingresados no son válidos. Revisá el formulario.';
-
-    case 401:
-      return 'Tu sesión no es válida o ha expirado. Iniciá sesión nuevamente.';
-
-    case 403:
-      return 'No tenés permisos para registrar productos.';
-
-    case 409:
-      return mensajeBackend ||
-        'Existe un conflicto con los datos ingresados. Verificá que el código SKU no esté registrado.';
-
-    case 500:
-      return 'Ocurrió un error interno en el servidor.';
-
-    default:
-      return 'No se pudo registrar el producto. Intente nuevamente.';
-  }
-}
 
   limpiarFormulario(): void {
     if (this.guardando()) {
@@ -351,6 +458,12 @@ private obtenerMensajeErrorGuardado(
     }
 
     this.errorGuardado.set(null);
+
+    if (this.modoEdicion()) {
+      this.inicializarFormulario();
+      this.actualizarValidacionStock();
+      return;
+    }
 
     this.formulario.reset({
       nombre: '',
@@ -366,7 +479,8 @@ private obtenerMensajeErrorGuardado(
 
     this.actualizarValidacionStock();
   }
+
   tieneCambiosSinGuardar(): boolean {
-  return this.formulario.dirty;
-}
+    return this.formulario.dirty;
+  }
 }
