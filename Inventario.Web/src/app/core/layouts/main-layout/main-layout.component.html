@@ -129,14 +129,21 @@
         }
 
         @if (puedeVerProveedores()) {
-          <button type="button" class="navigation-item" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="4" y="3" width="16" height="18" rx="1"/>
-              <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M10 21v-3h4v3"/>
-            </svg>
-            Proveedores
-          </button>
-        }
+  <button
+    type="button"
+    class="navigation-item"
+    routerLink="/proveedores"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="3" width="16" height="18" rx="1"/>
+      <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M10 21v-3h4v3"/>
+    </svg>
+
+    Proveedores
+  </button>
+}
 
         @if (puedeVerClientes()) {
           <button type="button" class="navigation-item" disabled>

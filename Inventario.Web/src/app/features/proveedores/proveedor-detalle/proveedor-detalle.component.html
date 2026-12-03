@@ -1,0 +1,441 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloDetalleProveedor"
+  >
+    <header class="modal-header">
+      <div class="header-information">
+        <div class="provider-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2"/>
+            <path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"/>
+          </svg>
+        </div>
+
+        <div>
+          <span class="eyebrow">Detalle del proveedor</span>
+
+          <h2 id="tituloDetalleProveedor">
+            {{ proveedor().razonSocial }}
+          </h2>
+
+          <p>Proveedor #{{ proveedor().id }}</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Cerrar detalle"
+        [disabled]="vinculando() || desvinculando() !== null"
+        (click)="cerrar()"
+      >
+        ×
+      </button>
+    </header>
+
+    <div class="modal-body">
+      <section class="information-card">
+        <div class="section-header">
+          <h3>Información comercial</h3>
+
+          <span
+            class="status-badge"
+            [class.status-active]="proveedor().activo"
+            [class.status-inactive]="!proveedor().activo"
+          >
+            {{ proveedor().activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+
+        <div class="information-grid">
+          <div class="information-field">
+            <span>Razón social</span>
+            <strong>{{ proveedor().razonSocial }}</strong>
+          </div>
+
+          <div class="information-field">
+            <span>Nombre de fantasía</span>
+            <strong>
+              {{ proveedor().nombreFantasia || 'No registrado' }}
+            </strong>
+          </div>
+
+          <div class="information-field">
+            <span>CUIT</span>
+            <strong>{{ proveedor().cuit || 'No registrado' }}</strong>
+          </div>
+
+          <div class="information-field">
+            <span>Fecha de registro</span>
+            <strong>
+              {{ proveedor().fechaCreacion | date:'dd/MM/yyyy':'-0300' }}
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="information-card">
+        <div class="section-header">
+          <h3>Información de contacto</h3>
+        </div>
+
+        <div class="information-grid">
+          <div class="information-field">
+            <span>Persona de contacto</span>
+            <strong>
+              {{ proveedor().contacto || 'No registrado' }}
+            </strong>
+          </div>
+
+          <div class="information-field">
+            <span>Teléfono</span>
+            <strong>
+              {{ proveedor().telefono || 'No registrado' }}
+            </strong>
+          </div>
+
+          <div class="information-field">
+            <span>Correo electrónico</span>
+            <strong>
+              {{ proveedor().email || 'No registrado' }}
+            </strong>
+          </div>
+
+          <div class="information-field">
+            <span>Dirección</span>
+            <strong>
+              {{ proveedor().direccion || 'No registrada' }}
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="products-section">
+        <div class="section-header">
+          <div>
+            <h3>Productos asociados</h3>
+            <p>Productos vinculados con este proveedor.</p>
+          </div>
+
+          <div class="product-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="operacionEnCurso() || selectorAbierto()"
+              (click)="cargarProductos()"
+            >
+              Actualizar
+            </button>
+
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="
+                operacionEnCurso() ||
+                selectorAbierto() ||
+                !proveedor().activo ||
+                !!error()
+              "
+              (click)="abrirSelector()"
+            >
+              + Vincular producto
+            </button>
+          </div>
+        </div>
+
+        @if (selectorAbierto()) {
+          <section class="product-selector">
+            <div class="selector-header">
+              <div>
+                <h4>Vincular producto</h4>
+                <p>Seleccioná un producto activo del inventario.</p>
+              </div>
+
+              <button
+                type="button"
+                class="close-button"
+                aria-label="Cerrar selector"
+                [disabled]="vinculando() || cargandoDisponibles()"
+                (click)="cerrarSelector()"
+              >
+                ×
+              </button>
+            </div>
+
+            @if (errorDisponibles()) {
+              <div class="alert alert-error" role="alert">
+                {{ errorDisponibles() }}
+              </div>
+            }
+
+            @if (cargandoDisponibles()) {
+              <div class="state-message" role="status">
+                Cargando productos disponibles...
+              </div>
+            } @else {
+              <div class="selector-fields">
+                <label for="buscar-producto">
+                  Buscar producto
+                </label>
+
+                <input
+                  id="buscar-producto"
+                  type="search"
+                  placeholder="Nombre o código SKU..."
+                  [ngModel]="busquedaProducto()"
+                  [disabled]="vinculando()"
+                  (ngModelChange)="cambiarBusquedaProducto($event)"
+                />
+
+                <label for="producto-seleccionado">
+                  Producto disponible
+                </label>
+
+                <select
+                  id="producto-seleccionado"
+                  [ngModel]="productoSeleccionadoId()"
+                  [disabled]="
+                    vinculando() ||
+                    productosDisponiblesFiltrados().length === 0
+                  "
+                  (ngModelChange)="seleccionarProducto($event)"
+                >
+                  <option [ngValue]="null">
+                    Seleccioná un producto
+                  </option>
+
+                  @for (
+                    producto of productosDisponiblesFiltrados();
+                    track producto.id
+                  ) {
+                    <option [ngValue]="producto.id">
+                      {{ producto.nombre }}
+                      {{ producto.codigoSku ? ' - ' + producto.codigoSku : '' }}
+                    </option>
+                  }
+                </select>
+
+                <small>
+                  {{ productosDisponiblesFiltrados().length }}
+                  productos disponibles para vincular.
+                </small>
+
+                @if (
+                  productosDisponiblesFiltrados().length === 0 &&
+                  !errorDisponibles()
+                ) {
+                  <small>
+                    No se encontraron productos disponibles.
+                  </small>
+                }
+              </div>
+            }
+
+            <div class="selector-footer">
+              @if (errorDisponibles()) {
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  [disabled]="operacionEnCurso()"
+                  (click)="cargarProductosDisponibles()"
+                >
+                  Recargar productos
+                </button>
+              }
+
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="vinculando() || cargandoDisponibles()"
+                (click)="cerrarSelector()"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                class="btn-primary"
+                [disabled]="
+                  operacionEnCurso() ||
+                  productoSeleccionadoId() === null ||
+                  !proveedor().activo
+                "
+                (click)="vincularProducto()"
+              >
+                {{
+                  vinculando()
+                    ? 'Vinculando...'
+                    : 'Vincular producto'
+                }}
+              </button>
+            </div>
+          </section>
+        }
+
+        <div class="summary-grid">
+          <article class="summary-card">
+            <span>Total de productos</span>
+            <strong>{{ totalProductos() }}</strong>
+          </article>
+
+          <article class="summary-card">
+            <span>Activos</span>
+            <strong class="text-green">
+              {{ totalProductosActivos() }}
+            </strong>
+          </article>
+
+          <article class="summary-card">
+            <span>Inactivos</span>
+            <strong class="text-red">
+              {{ totalProductosInactivos() }}
+            </strong>
+          </article>
+        </div>
+
+        @if (mensajeExito()) {
+          <div class="alert alert-success" role="status">
+            <span>{{ mensajeExito() }}</span>
+
+            <button
+              type="button"
+              aria-label="Cerrar mensaje"
+              (click)="cerrarMensajeExito()"
+            >
+              ×
+            </button>
+          </div>
+        }
+
+        @if (errorOperacion()) {
+          <div class="alert alert-error" role="alert">
+            <span>{{ errorOperacion() }}</span>
+
+            <button
+              type="button"
+              aria-label="Cerrar error"
+              (click)="cerrarErrorOperacion()"
+            >
+              ×
+            </button>
+          </div>
+        }
+
+        @if (cargando()) {
+          <div class="state-message" role="status">
+            Cargando productos asociados...
+          </div>
+        } @else if (error()) {
+          <div class="state-message error-state" role="alert">
+            <p>{{ error() }}</p>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="operacionEnCurso() || selectorAbierto()"
+              (click)="cargarProductos()"
+            >
+              Reintentar
+            </button>
+          </div>
+        } @else if (productos().length === 0) {
+          <div class="state-message">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+              <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+            </svg>
+
+            <h4>Sin productos asociados</h4>
+
+            <p>
+              Este proveedor todavía no tiene productos vinculados.
+            </p>
+          </div>
+        } @else {
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Producto</th>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Precio</th>
+                  <th scope="col">Stock</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Acciones</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (producto of productos(); track producto.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ producto.nombre }}</strong>
+                    </td>
+
+                    <td>
+                      {{ producto.codigoSku || 'Sin SKU' }}
+                    </td>
+
+                    <td>
+                      {{ formatearMoneda(producto.precio) }}
+                    </td>
+
+                    <td>
+                      <span
+                        [class.stock-low]="
+                          producto.stock <= producto.stockMinimo
+                        "
+                      >
+                        {{ formatearCantidad(producto.stock) }}
+                      </span>
+                    </td>
+
+                    <td>
+                      <span
+                        class="status-badge"
+                        [class.status-active]="producto.activo"
+                        [class.status-inactive]="!producto.activo"
+                      >
+                        {{ producto.activo ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        class="btn-unlink"
+                        [attr.aria-label]="'Desvincular ' + producto.nombre"
+                        [disabled]="operacionEnCurso() || selectorAbierto()"
+                        (click)="desvincularProducto(producto)"
+                      >
+                        {{
+                          desvinculando() === producto.id
+                            ? 'Desvinculando...'
+                            : 'Desvincular'
+                        }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="vinculando() || desvinculando() !== null"
+        (click)="cerrar()"
+      >
+        Cerrar detalle
+      </button>
+    </footer>
+  </section>
+</div>

@@ -67,6 +67,15 @@ export const routes: Routes = [
     import('./features/unidades-medida/unidades-medida.component')
       .then(m => m.UnidadesMedidaComponent)
 },
+{
+  path: 'proveedores',
+  canActivate: [
+    permissionGuard(Permisos.ProveedoresGestionar)
+  ],
+  loadComponent: () =>
+    import('./features/proveedores/proveedores.component')
+      .then(m => m.ProveedoresComponent)
+},
     ]
   },
   {
