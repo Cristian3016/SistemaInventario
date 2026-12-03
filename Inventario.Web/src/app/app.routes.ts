@@ -1,0 +1,85 @@
+import { Routes } from '@angular/router';
+
+import { authGuard } from './core/guards/auth.guard';
+import { permisoGuard } from './core/guards/permiso.guard';
+import { Permisos } from './core/constants/permisos.constants';
+import { permissionGuard } from './core/guards/permission.guard';
+
+export const routes: Routes = [
+  {
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full'
+  },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/login/login.component')
+        .then(m => m.LoginComponent)
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
+    loadComponent: () =>
+      import('./core/layouts/main-layout/main-layout.component')
+        .then(m => m.MainLayoutComponent),
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component')
+            .then(m => m.DashboardComponent)
+      },
+      {
+        path: 'productos',
+        canActivate: [
+          permisoGuard(Permisos.ProductosVer)
+        ],
+        loadComponent: () =>
+          import('./features/productos/productos.component')
+            .then(m => m.ProductosComponent)
+      },
+      {
+  path: 'categorias',
+  loadComponent: () =>
+    import('./features/categorias/categorias.component').then(
+      (m) => m.CategoriasComponent
+    ),
+  canActivate: [
+    permissionGuard(Permisos.CategoriasGestionar)
+  ],
+},
+{
+  path: 'marcas',
+  loadComponent: () =>
+    import('./features/marcas/marcas.component').then(
+      (m) => m.MarcasComponent
+    ),
+  canActivate: [
+    permissionGuard(Permisos.MarcasGestionar)
+  ],
+},
+{
+  path: 'unidades-medida',
+  canActivate: [permissionGuard(Permisos.UnidadesGestionar)],
+  loadComponent: () =>
+    import('./features/unidades-medida/unidades-medida.component')
+      .then(m => m.UnidadesMedidaComponent)
+},
+{
+  path: 'proveedores',
+  canActivate: [
+    permissionGuard(Permisos.ProveedoresGestionar)
+  ],
+  loadComponent: () =>
+    import('./features/proveedores/proveedores.component')
+      .then(m => m.ProveedoresComponent)
+},
+    ]
+  },
+  {
+    path: '**',
+    redirectTo: 'login'
+  }
+];

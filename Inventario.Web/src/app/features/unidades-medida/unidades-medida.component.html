@@ -1,0 +1,235 @@
+<section class="unidades-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Gestión de inventario</span>
+      <h1>Unidades de medida</h1>
+      <p>Administrá las unidades de medida de los productos.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="cargando() || eliminando() !== null"
+        (click)="cargarUnidades()">
+        {{ cargando() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="cargando() || eliminando() !== null"
+        (click)="abrirFormulario()">
+        + Nueva unidad
+      </button>
+    </div>
+  </header>
+
+  <div class="summary-grid">
+    <article class="summary-card">
+      <span>Total de unidades</span>
+      <strong>{{ totalUnidades() }}</strong>
+      <small>Unidades registradas</small>
+    </article>
+
+    <article class="summary-card">
+      <span>Con fracciones</span>
+      <strong class="text-green">{{ totalConFracciones() }}</strong>
+      <small>Permiten cantidades decimales</small>
+    </article>
+
+    <article class="summary-card">
+      <span>Sin fracciones</span>
+      <strong class="text-blue">{{ totalSinFracciones() }}</strong>
+      <small>Solo cantidades enteras</small>
+    </article>
+  </div>
+
+  @if (mensajeExito()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ mensajeExito() }}</span>
+      <button type="button"
+              aria-label="Cerrar mensaje"
+              (click)="cerrarMensajeExito()">×</button>
+    </div>
+  }
+
+  @if (errorEliminacion()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorEliminacion() }}</span>
+      <button type="button"
+              aria-label="Cerrar error"
+              (click)="cerrarErrorEliminacion()">×</button>
+    </div>
+  }
+
+  <section class="content-card">
+    <div class="content-header">
+      <div>
+        <h2>Listado de unidades</h2>
+        <p>Consultá y administrá las unidades disponibles.</p>
+      </div>
+    </div>
+
+    <div class="filters">
+      <div class="filter-field search-field">
+        <label for="buscarUnidad">Buscar unidad</label>
+        <input
+          id="buscarUnidad"
+          type="search"
+          placeholder="Nombre o abreviatura..."
+          [ngModel]="busqueda()"
+          (ngModelChange)="cambiarBusqueda($event)">
+      </div>
+
+      <div class="filter-field">
+        <label for="filtroFracciones">Tipo de unidad</label>
+        <select
+          id="filtroFracciones"
+          [ngModel]="filtroFracciones()"
+          (ngModelChange)="cambiarFiltroFracciones($event)">
+          <option value="todas">Todas</option>
+          <option value="con-fracciones">Con fracciones</option>
+          <option value="sin-fracciones">Sin fracciones</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="limpiarFiltros()">
+        Limpiar filtros
+      </button>
+    </div>
+
+    @if (cargando()) {
+      <div class="state-message">
+        Cargando unidades de medida...
+      </div>
+    } @else if (error()) {
+      <div class="state-message error-state" role="alert">
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="cargarUnidades()">
+          Reintentar
+        </button>
+      </div>
+    } @else if (unidadesFiltradas().length === 0) {
+      <div class="state-message">
+        <h3>No se encontraron unidades</h3>
+        <p>No hay unidades que coincidan con los filtros seleccionados.</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>Abreviatura</th>
+              <th>Permite fracciones</th>
+              <th class="actions-column">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (unidad of unidadesPaginadas(); track unidad.id) {
+              <tr>
+                <td class="id-cell">#{{ unidad.id }}</td>
+                <td class="name-cell">{{ unidad.nombre }}</td>
+
+                <td>
+                  <span class="abbreviation">
+                    {{ unidad.abreviatura }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-yes]="unidad.permiteFracciones"
+                    [class.status-no]="!unidad.permiteFracciones">
+                    {{ unidad.permiteFracciones ? 'Sí' : 'No' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="table-actions">
+                    <button
+                      type="button"
+                      class="btn-action btn-edit"
+                      [disabled]="eliminando() !== null"
+                      (click)="editarUnidad(unidad)">
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-action btn-delete"
+                      [disabled]="eliminando() !== null"
+                      (click)="eliminarUnidad(unidad)">
+                      {{ eliminando() === unidad.id
+                          ? 'Eliminando...'
+                          : 'Eliminar' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pagination">
+        <div class="pagination-info">
+          Mostrando {{ registroInicial() }} -
+          {{ registroFinal() }} de {{ totalFiltradas() }} unidades
+        </div>
+
+        <div class="pagination-controls">
+          <label for="tamanoPagina">Filas:</label>
+
+          <select
+            id="tamanoPagina"
+            [ngModel]="tamanoPagina()"
+            (ngModelChange)="cambiarTamanoPagina($event)">
+            @for (opcion of opcionesTamanoPagina; track opcion) {
+              <option [ngValue]="opcion">{{ opcion }}</option>
+            }
+          </select>
+
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="paginaActual() === 1"
+            (click)="paginaAnterior()">
+            Anterior
+          </button>
+
+          <span class="page-number">
+            {{ paginaActual() }} / {{ totalPaginas() }}
+          </span>
+
+          <button
+            type="button"
+            class="btn-page"
+            [disabled]="paginaActual() >= totalPaginas()"
+            (click)="paginaSiguiente()">
+            Siguiente
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+  @if (formularioAbierto()) {
+  <app-unidad-medida-formulario
+    [unidadEditar]="unidadSeleccionada()"
+    (unidadCreada)="alUnidadCreada()"
+    (unidadActualizada)="alUnidadActualizada()"
+    (cerrarFormulario)="alCerrarFormulario()">
+  </app-unidad-medida-formulario>
+}
+</section>

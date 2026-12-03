@@ -1,0 +1,152 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloFormularioUnidad">
+
+    <header class="modal-header">
+      <div>
+        <span class="eyebrow">Gestión de inventario</span>
+
+        <h2 id="tituloFormularioUnidad">
+          {{ modoEdicion() ? 'Editar unidad de medida' : 'Nueva unidad de medida' }}
+        </h2>
+
+        <p>
+          {{ modoEdicion()
+            ? 'Modificá los datos de la unidad seleccionada.'
+            : 'Completá los datos para registrar una nueva unidad.' }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Cerrar formulario"
+        [disabled]="guardando()"
+        (click)="cancelar()">
+        ×
+      </button>
+    </header>
+
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <div class="modal-body">
+
+        @if (error()) {
+          <div class="error-alert" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <div class="form-field">
+          <label for="nombre">
+            Nombre <span class="required">*</span>
+          </label>
+
+          <input
+            id="nombre"
+            type="text"
+            formControlName="nombre"
+            placeholder="Ej.: Kilogramo"
+            autocomplete="off"
+            [class.invalid]="
+              formulario.controls.nombre.invalid &&
+              formulario.controls.nombre.touched
+            ">
+
+          @if (
+            formulario.controls.nombre.invalid &&
+            formulario.controls.nombre.touched
+          ) {
+            <small class="field-error">
+              El nombre es obligatorio.
+            </small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="abreviatura">
+            Abreviatura <span class="required">*</span>
+          </label>
+
+          <input
+            id="abreviatura"
+            type="text"
+            formControlName="abreviatura"
+            placeholder="Ej.: kg"
+            autocomplete="off"
+            [class.invalid]="
+              formulario.controls.abreviatura.invalid &&
+              formulario.controls.abreviatura.touched
+            ">
+
+          @if (
+            formulario.controls.abreviatura.invalid &&
+            formulario.controls.abreviatura.touched
+          ) {
+            <small class="field-error">
+              La abreviatura es obligatoria.
+            </small>
+          }
+        </div>
+
+        <div class="checkbox-container">
+          <label class="checkbox-label" for="permiteFracciones">
+            <input
+              id="permiteFracciones"
+              type="checkbox"
+              formControlName="permiteFracciones">
+
+            <div>
+              <strong>Permitir fracciones</strong>
+
+              <span>
+                Permite registrar cantidades decimales,
+                por ejemplo 1,5 kg o 2,75 metros.
+              </span>
+            </div>
+          </label>
+        </div>
+
+        @if (
+          modoEdicion() &&
+          unidadEditar()?.permiteFracciones &&
+          !formulario.controls.permiteFracciones.value
+        ) {
+          <div class="warning-alert" role="status">
+            No se podrán deshabilitar las fracciones si existen
+            productos asociados a esta unidad de medida.
+          </div>
+        }
+
+        <div class="required-information">
+          * Campos obligatorios
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="guardando()"
+          (click)="cancelar()">
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="guardando()">
+          {{
+            guardando()
+              ? 'Guardando...'
+              : modoEdicion()
+                ? 'Guardar cambios'
+                : 'Crear unidad'
+          }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

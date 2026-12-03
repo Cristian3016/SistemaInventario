@@ -1,0 +1,240 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloProveedor"
+  >
+    <header class="modal-header">
+      <div>
+        <span class="eyebrow">Gestión comercial</span>
+
+        <h2 id="tituloProveedor">
+          {{ modoEdicion() ? 'Editar proveedor' : 'Nuevo proveedor' }}
+        </h2>
+
+        <p>
+          {{ modoEdicion()
+            ? 'Modificá los datos del proveedor seleccionado.'
+            : 'Completá los datos para registrar un proveedor.' }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Cerrar formulario"
+        [disabled]="guardando()"
+        (click)="cancelar()"
+      >
+        ×
+      </button>
+    </header>
+
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <div class="modal-body">
+
+        @if (error()) {
+          <div class="error-alert" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <section class="form-section">
+          <div class="section-heading">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2"/>
+              <path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"/>
+            </svg>
+
+            <div>
+              <h3>Información comercial</h3>
+              <p>Datos de identificación del proveedor.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="razonSocial">
+                Razón social <span class="required">*</span>
+              </label>
+
+              <input
+                id="razonSocial"
+                type="text"
+                formControlName="razonSocial"
+                placeholder="Ej.: Distribuidora Industrial S.A."
+                maxlength="200"
+                [class.invalid]="obtenerErrorCampo('razonSocial')"
+              />
+
+              @if (obtenerErrorCampo('razonSocial'); as mensaje) {
+                <small class="field-error">{{ mensaje }}</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="nombreFantasia">
+                Nombre de fantasía
+              </label>
+
+              <input
+                id="nombreFantasia"
+                type="text"
+                formControlName="nombreFantasia"
+                placeholder="Nombre comercial"
+                maxlength="200"
+                [class.invalid]="obtenerErrorCampo('nombreFantasia')"
+              />
+
+              @if (obtenerErrorCampo('nombreFantasia'); as mensaje) {
+                <small class="field-error">{{ mensaje }}</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="cuit">CUIT</label>
+
+              <input
+                id="cuit"
+                type="text"
+                inputmode="numeric"
+                formControlName="cuit"
+                placeholder="11 dígitos sin guiones"
+                maxlength="11"
+                [class.invalid]="obtenerErrorCampo('cuit')"
+              />
+
+              @if (obtenerErrorCampo('cuit'); as mensaje) {
+                <small class="field-error">{{ mensaje }}</small>
+              } @else {
+                <small class="field-help">
+                  Ingresá el CUIT sin puntos ni guiones.
+                </small>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <div class="section-heading">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+            </svg>
+
+            <div>
+              <h3>Información de contacto</h3>
+              <p>Datos para comunicarte con el proveedor.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="contacto">Persona de contacto</label>
+
+              <input
+                id="contacto"
+                type="text"
+                formControlName="contacto"
+                placeholder="Nombre del representante"
+                maxlength="150"
+                [class.invalid]="obtenerErrorCampo('contacto')"
+              />
+
+              @if (obtenerErrorCampo('contacto'); as mensaje) {
+                <small class="field-error">{{ mensaje }}</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="telefono">Teléfono</label>
+
+              <input
+                id="telefono"
+                type="tel"
+                formControlName="telefono"
+                placeholder="Ej.: 351 1234567"
+                maxlength="30"
+                [class.invalid]="obtenerErrorCampo('telefono')"
+              />
+
+              @if (obtenerErrorCampo('telefono'); as mensaje) {
+                <small class="field-error">{{ mensaje }}</small>
+              }
+            </div>
+
+            <div class="form-field full-width">
+              <label for="email">Correo electrónico</label>
+
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="ventas@proveedor.example"
+                maxlength="254"
+                [class.invalid]="obtenerErrorCampo('email')"
+              />
+
+              @if (obtenerErrorCampo('email'); as mensaje) {
+                <small class="field-error">{{ mensaje }}</small>
+              }
+            </div>
+
+            <div class="form-field full-width">
+              <label for="direccion">Dirección</label>
+
+              <textarea
+                id="direccion"
+                formControlName="direccion"
+                placeholder="Calle, número, localidad y provincia"
+                maxlength="250"
+                rows="2"
+                [class.invalid]="obtenerErrorCampo('direccion')"
+              ></textarea>
+
+              @if (obtenerErrorCampo('direccion'); as mensaje) {
+                <small class="field-error">{{ mensaje }}</small>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (!modoEdicion()) {
+          <div class="information-alert">
+            El proveedor se registrará automáticamente como activo.
+          </div>
+        }
+
+        <small class="required-information">
+          * Campos obligatorios
+        </small>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="guardando()"
+          (click)="cancelar()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="guardando()"
+        >
+          {{
+            guardando()
+              ? 'Guardando...'
+              : modoEdicion()
+                ? 'Guardar cambios'
+                : 'Crear proveedor'
+          }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

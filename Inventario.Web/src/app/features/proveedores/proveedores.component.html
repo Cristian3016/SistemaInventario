@@ -1,0 +1,431 @@
+<div class="proveedores-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <h1>Proveedores</h1>
+      <p>Administrá los proveedores de tu inventario.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="operacionBloqueada()"
+        (click)="abrirFormulario()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Nuevo proveedor
+      </button>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="operacionBloqueada()"
+        (click)="cargarProveedores()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>
+        </svg>
+        {{ cargando() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+  </header>
+
+  @if (mensajeExito()) {
+    <div class="success-message" role="status">
+      <span>{{ mensajeExito() }}</span>
+      <button
+        type="button"
+        aria-label="Cerrar notificación"
+        (click)="cerrarMensajeExito()"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  @if (errorOperacion()) {
+    <div class="error-message" role="alert">
+      <span>{{ errorOperacion() }}</span>
+      <button
+        type="button"
+        aria-label="Cerrar error"
+        (click)="cerrarErrorOperacion()"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  <section class="proveedores-indicators">
+    <article class="indicator-card">
+      <div class="indicator-header">
+        <span class="indicator-label">Total de proveedores</span>
+
+        <div class="indicator-icon indicator-blue">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"/>
+          </svg>
+        </div>
+      </div>
+
+      <strong class="indicator-value">
+        {{ totalProveedores() }}
+      </strong>
+
+      <span class="indicator-description">
+        Proveedores registrados
+      </span>
+    </article>
+
+    <article class="indicator-card">
+      <div class="indicator-header">
+        <span class="indicator-label">Proveedores activos</span>
+
+        <div class="indicator-icon indicator-green">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m8 12 3 3 5-6"/>
+          </svg>
+        </div>
+      </div>
+
+      <strong class="indicator-value">
+        {{ totalActivos() }}
+      </strong>
+
+      <span class="indicator-description">
+        Disponibles para operaciones
+      </span>
+    </article>
+
+    <article class="indicator-card">
+      <div class="indicator-header">
+        <span class="indicator-label">Proveedores inactivos</span>
+
+        <div class="indicator-icon indicator-red">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M8 12h8"/>
+          </svg>
+        </div>
+      </div>
+
+      <strong class="indicator-value">
+        {{ totalInactivos() }}
+      </strong>
+
+      <span class="indicator-description">
+        Deshabilitados temporalmente
+      </span>
+    </article>
+  </section>
+
+  <section class="proveedores-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Listado de proveedores</h2>
+        <p>Consultá y administrá tus proveedores registrados.</p>
+      </div>
+
+      <span class="record-count">
+        {{ totalFiltrados() }} proveedores
+      </span>
+    </div>
+
+    <div class="proveedores-toolbar">
+      <div class="search-container">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+
+        <input
+          type="search"
+          class="search-input"
+          placeholder="Buscar proveedor, CUIT o contacto..."
+          aria-label="Buscar proveedores"
+          [ngModel]="busqueda()"
+          [disabled]="cargando()"
+          (ngModelChange)="cambiarBusqueda($event)"
+        />
+      </div>
+
+      <select
+        class="filter-select"
+        aria-label="Filtrar por estado"
+        [ngModel]="filtroEstado()"
+        [disabled]="cargando()"
+        (ngModelChange)="cambiarFiltroEstado($event)"
+      >
+        <option value="todos">Todos los estados</option>
+        <option value="activos">Activos</option>
+        <option value="inactivos">Inactivos</option>
+      </select>
+
+      @if (hayFiltrosActivos()) {
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      }
+    </div>
+
+    @if (cargando()) {
+      <div class="state-message" role="status">
+        <div class="loading-spinner"></div>
+        <h3>Cargando proveedores...</h3>
+        <p>Obteniendo información del servidor.</p>
+      </div>
+    } @else if (error()) {
+      <div class="state-message error-state" role="alert">
+        <h3>No se pudieron cargar los proveedores</h3>
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="cargarProveedores()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (totalFiltrados() === 0) {
+      <div class="state-message">
+        <h3>No se encontraron proveedores</h3>
+
+        <p>
+          {{ hayFiltrosActivos()
+            ? 'No hay proveedores que coincidan con los filtros.'
+            : 'Todavía no existen proveedores registrados.' }}
+        </p>
+
+        @if (hayFiltrosActivos()) {
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="limpiarFiltros()"
+          >
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="proveedores-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Razón social</th>
+              <th scope="col">CUIT</th>
+              <th scope="col">Contacto</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="actions-column">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (proveedor of proveedoresPaginados(); track proveedor.id) {
+              <tr>
+                <td>
+                  <span class="provider-id">
+                    #{{ proveedor.id }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="provider-information">
+                    <strong>{{ proveedor.razonSocial }}</strong>
+
+                    @if (proveedor.nombreFantasia) {
+                      <small>{{ proveedor.nombreFantasia }}</small>
+                    }
+                  </div>
+                </td>
+
+                <td>
+                  <span class="cuit-value">
+                    {{ proveedor.cuit || 'Sin CUIT' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="contact-information">
+                    <strong>
+                      {{ proveedor.contacto || 'Sin contacto' }}
+                    </strong>
+
+                    @if (proveedor.telefono) {
+                      <small>{{ proveedor.telefono }}</small>
+                    }
+
+                    @if (proveedor.email) {
+                      <small>{{ proveedor.email }}</small>
+                    }
+                  </div>
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-active]="proveedor.activo"
+                    [class.status-inactive]="!proveedor.activo"
+                  >
+                    <span class="status-dot"></span>
+                    {{ proveedor.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+
+                <td class="actions-column">
+                  <div class="table-actions">
+                    <button
+                      type="button"
+                      class="btn-action btn-detail"
+                      title="Ver detalle"
+                      [attr.aria-label]="'Ver detalle de ' + proveedor.razonSocial"
+                      [disabled]="operacionBloqueada()"
+                      (click)="verDetalle(proveedor)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-action btn-edit"
+                      title="Editar proveedor"
+                      [attr.aria-label]="'Editar ' + proveedor.razonSocial"
+                      [disabled]="operacionBloqueada() || !proveedor.activo"
+                      (click)="editarProveedor(proveedor)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m16 3 5 5M4 16 16 4l4 4L8 20H4z"/>
+                      </svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-action"
+                      [class.btn-deactivate]="proveedor.activo"
+                      [class.btn-activate]="!proveedor.activo"
+                      [title]="proveedor.activo ? 'Desactivar proveedor' : 'Activar proveedor'"
+                      [attr.aria-label]="
+                        (proveedor.activo ? 'Desactivar ' : 'Activar ') +
+                        proveedor.razonSocial
+                      "
+                      [disabled]="operacionBloqueada()"
+                      (click)="cambiarEstadoProveedor(proveedor)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v9M6 6a9 9 0 1 0 12 0"/>
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pagination-footer">
+        <span class="pagination-info">
+          Mostrando {{ registroInicial() }} a
+          {{ registroFinal() }} de
+          {{ totalFiltrados() }} proveedores
+        </span>
+
+        <div class="pagination-controls">
+          <div class="page-size-container">
+            <label for="tamano-pagina">
+              Registros por página:
+            </label>
+
+            <select
+              id="tamano-pagina"
+              class="filter-select page-size-select"
+              [ngModel]="tamanoPagina()"
+              (ngModelChange)="cambiarTamanoPagina($event)"
+            >
+              @for (opcion of opcionesTamanoPagina; track opcion) {
+                <option [ngValue]="opcion">
+                  {{ opcion }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <nav class="pagination-navigation" aria-label="Paginación">
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Primera página"
+              [disabled]="paginaActual() === 1"
+              (click)="primeraPagina()"
+            >
+              «
+            </button>
+
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Página anterior"
+              [disabled]="paginaActual() === 1"
+              (click)="paginaAnterior()"
+            >
+              ‹
+            </button>
+
+            <span class="pagination-current">
+              {{ paginaActual() }} / {{ totalPaginas() }}
+            </span>
+
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Página siguiente"
+              [disabled]="paginaActual() === totalPaginas()"
+              (click)="paginaSiguiente()"
+            >
+              ›
+            </button>
+
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Última página"
+              [disabled]="paginaActual() === totalPaginas()"
+              (click)="ultimaPagina()"
+            >
+              »
+            </button>
+          </nav>
+        </div>
+      </footer>
+    }
+  </section>
+  @if (formularioAbierto()) {
+  <app-proveedor-formulario
+    [proveedorEditar]="proveedorSeleccionado()"
+    (proveedorCreado)="alProveedorCreado()"
+    (proveedorActualizado)="alProveedorActualizado()"
+    (cerrarFormulario)="alCerrarFormulario()"
+  />
+}
+
+@if (detalleAbierto()) {
+  @if (proveedorSeleccionado(); as proveedor) {
+    <app-proveedor-detalle
+      [proveedor]="proveedor"
+      (cerrarDetalle)="cerrarDetalle()"
+    />
+  }
+}
+</div>

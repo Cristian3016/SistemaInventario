@@ -1,0 +1,958 @@
+<section class="productos-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <h1>Productos</h1>
+      <p>Administración de productos e inventario de la ferretería.</p>
+    </div>
+
+    <div class="header-actions">
+  @if (puedeGestionarProductos()) {
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="
+        cargando() ||
+        !!error() ||
+        cargandoEdicion() ||
+        cambiandoEstadoId() !== null
+      "
+      (click)="abrirFormulario(dialogoProducto)"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14"></path>
+        <path d="M5 12h14"></path>
+      </svg>
+
+      Nuevo producto
+    </button>
+  }
+
+  <button
+    type="button"
+    class="btn-secondary"
+    [disabled]="
+      cargando() ||
+      cargandoEdicion() ||
+      cambiandoEstadoId() !== null
+    "
+    (click)="cargarProductos()"
+  >
+    Actualizar
+  </button>
+</div>
+  </header>
+
+  @if (mensajeExito()) {
+    <div class="success-notification" role="status">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="m8 12 3 3 5-6"></path>
+      </svg>
+
+      <div class="success-notification-content">
+        <strong>{{ tituloNotificacion() }}</strong>
+        <span>{{ mensajeExito() }}</span>
+      </div>
+
+      <button
+        type="button"
+        class="notification-close"
+        aria-label="Cerrar notificación"
+        title="Cerrar notificación"
+        (click)="cerrarNotificacion()"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m18 6-12 12"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+  }
+  @if (errorEstado()) {
+  <div class="error-state" role="alert">
+    <h3>No se pudo cambiar el estado del producto</h3>
+
+    <p>{{ errorEstado() }}</p>
+
+    <button
+      type="button"
+      class="btn-secondary"
+      (click)="cerrarErrorEstado()"
+    >
+      Cerrar
+    </button>
+  </div>
+}
+
+  @if (errorEdicion()) {
+    <div class="error-state" role="alert">
+      <h3>No se pudo abrir la edición del producto</h3>
+
+      <p>{{ errorEdicion() }}</p>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="cerrarErrorEdicion()"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  @if (cargandoEdicion()) {
+    <div class="loading-state" role="status">
+      <div class="loading-spinner"></div>
+      <p>Cargando los datos del producto...</p>
+    </div>
+  }
+
+  <section
+    class="productos-indicators"
+    aria-label="Indicadores de productos"
+    [attr.aria-busy]="cargando()"
+  >
+    <article class="indicator-card">
+      <div class="indicator-header">
+        <span class="indicator-label">Total de productos</span>
+
+        <div class="indicator-icon indicator-blue">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3 3 8v8l9 5 9-5V8l-9-5Z"></path>
+            <path d="m3 8 9 5 9-5"></path>
+            <path d="M12 13v8"></path>
+            <path d="m7.5 5.5 9 5"></path>
+          </svg>
+        </div>
+      </div>
+
+      <strong class="indicator-value">
+        {{ cargando() || error() ? '—' : totalProductos() }}
+      </strong>
+
+      <span class="indicator-description">
+        Productos registrados
+      </span>
+    </article>
+
+    <article class="indicator-card">
+      <div class="indicator-header">
+        <span class="indicator-label">Productos activos</span>
+
+        <div class="indicator-icon indicator-green">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="m8 12 3 3 5-6"></path>
+          </svg>
+        </div>
+      </div>
+
+      <strong class="indicator-value">
+        {{ cargando() || error() ? '—' : totalProductosActivos() }}
+      </strong>
+
+      <span class="indicator-description">
+        Habilitados en el sistema
+      </span>
+    </article>
+
+    <article class="indicator-card">
+      <div class="indicator-header">
+        <span class="indicator-label">Productos inactivos</span>
+
+        <div class="indicator-icon indicator-gray">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="m9 9 6 6"></path>
+            <path d="m15 9-6 6"></path>
+          </svg>
+        </div>
+      </div>
+
+      <strong class="indicator-value">
+        {{ cargando() || error() ? '—' : totalProductosInactivos() }}
+      </strong>
+
+      <span class="indicator-description">
+        Desactivados del sistema
+      </span>
+    </article>
+
+    <article class="indicator-card">
+      <div class="indicator-header">
+        <span class="indicator-label">Stock bajo</span>
+
+        <div class="indicator-icon indicator-red">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M10.3 4.9 2.5 18.5a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.9a2 2 0 0 0-3.4 0Z"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+        </div>
+      </div>
+
+      <strong class="indicator-value">
+        {{ cargando() || error() ? '—' : totalProductosStockBajo() }}
+      </strong>
+
+      <span class="indicator-description">
+        Requieren reposición
+      </span>
+    </article>
+  </section>
+
+  <section class="productos-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Listado de productos</h2>
+        <p>Consultá los productos registrados en el sistema.</p>
+      </div>
+
+      <span class="product-count">
+        {{ totalResultados() }} de {{ productos().length }} productos
+      </span>
+    </div>
+
+    <div class="productos-toolbar">
+      <div class="search-container">
+        <svg
+          class="search-icon"
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+
+        <input
+          #buscador
+          type="text"
+          class="search-input"
+          placeholder="Buscar por nombre o código SKU..."
+          aria-label="Buscar productos por nombre o código SKU"
+          autocomplete="off"
+          [value]="busqueda()"
+          [disabled]="cargando()"
+          (input)="actualizarBusqueda(buscador.value)"
+        />
+
+        @if (busqueda()) {
+          <button
+            type="button"
+            class="clear-search"
+            aria-label="Limpiar búsqueda"
+            title="Limpiar búsqueda"
+            [disabled]="cargando()"
+            (click)="limpiarBusqueda(); buscador.focus()"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m18 6-12 12"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        }
+      </div>
+
+      <div class="filter-container">
+        <select
+          #selectorEstado
+          class="filter-select"
+          aria-label="Filtrar productos por estado"
+          [value]="filtroEstado()"
+          [disabled]="cargando()"
+          (change)="actualizarFiltroEstado(selectorEstado.value)"
+        >
+          <option value="todos">Todos los estados</option>
+          <option value="activos">Activos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+
+      <div class="filter-container">
+        <select
+          #selectorStock
+          class="filter-select"
+          aria-label="Filtrar productos por disponibilidad de stock"
+          [value]="filtroStock()"
+          [disabled]="cargando()"
+          (change)="actualizarFiltroStock(selectorStock.value)"
+        >
+          <option value="todos">Todo el stock</option>
+          <option value="con-stock">Con stock</option>
+          <option value="stock-bajo">Stock bajo</option>
+          <option value="sin-stock">Sin stock</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn-secondary btn-clear-filters"
+        [disabled]="cargando() || !hayFiltrosActivos()"
+        (click)="limpiarFiltros()"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 3h18l-7 9v6l-4 3v-9L3 3z"></path>
+          <path d="m17 16 5 5"></path>
+          <path d="m22 16-5 5"></path>
+        </svg>
+
+        Limpiar filtros
+      </button>
+    </div>
+
+    @if (cargando()) {
+      <div class="loading-state" role="status">
+        <div class="loading-spinner"></div>
+        <p>Cargando productos...</p>
+      </div>
+    } @else if (error()) {
+      <div class="error-state" role="alert">
+        <h3>No se pudieron cargar los productos</h3>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="reintentar()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (productos().length === 0) {
+      <div class="empty-state">
+        <h3>No hay productos registrados</h3>
+        <p>Los productos aparecerán aquí cuando sean registrados.</p>
+      </div>
+    } @else if (totalResultados() === 0) {
+      <div class="empty-state" role="status">
+        <h3>No se encontraron productos</h3>
+
+        <p>
+          No existen productos que coincidan con los filtros seleccionados.
+        </p>
+
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="limpiarFiltros(); buscador.focus()"
+        >
+          Limpiar filtros
+        </button>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="productos-table">
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                [attr.aria-sort]="columnaOrden() === 'id' ? obtenerEstadoOrden('id') : null"
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [class.sort-active]="columnaOrden() === 'id'"
+                  (click)="cambiarOrden('id')"
+                >
+                  ID
+
+                  <span class="sort-icon" aria-hidden="true">
+                    {{ columnaOrden() === 'id'
+                      ? (direccionOrden() === 'asc' ? '↑' : '↓')
+                      : '↕' }}
+                  </span>
+                </button>
+              </th>
+
+              <th
+                scope="col"
+                [attr.aria-sort]="columnaOrden() === 'nombre' ? obtenerEstadoOrden('nombre') : null"
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [class.sort-active]="columnaOrden() === 'nombre'"
+                  (click)="cambiarOrden('nombre')"
+                >
+                  Producto
+
+                  <span class="sort-icon" aria-hidden="true">
+                    {{ columnaOrden() === 'nombre'
+                      ? (direccionOrden() === 'asc' ? '↑' : '↓')
+                      : '↕' }}
+                  </span>
+                </button>
+              </th>
+
+              <th
+                scope="col"
+                [attr.aria-sort]="columnaOrden() === 'codigoSku' ? obtenerEstadoOrden('codigoSku') : null"
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [class.sort-active]="columnaOrden() === 'codigoSku'"
+                  (click)="cambiarOrden('codigoSku')"
+                >
+                  SKU
+
+                  <span class="sort-icon" aria-hidden="true">
+                    {{ columnaOrden() === 'codigoSku'
+                      ? (direccionOrden() === 'asc' ? '↑' : '↓')
+                      : '↕' }}
+                  </span>
+                </button>
+              </th>
+
+              <th
+                scope="col"
+                [attr.aria-sort]="columnaOrden() === 'precio' ? obtenerEstadoOrden('precio') : null"
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [class.sort-active]="columnaOrden() === 'precio'"
+                  (click)="cambiarOrden('precio')"
+                >
+                  Precio (ARS)
+
+                  <span class="sort-icon" aria-hidden="true">
+                    {{ columnaOrden() === 'precio'
+                      ? (direccionOrden() === 'asc' ? '↑' : '↓')
+                      : '↕' }}
+                  </span>
+                </button>
+              </th>
+
+              <th
+                scope="col"
+                [attr.aria-sort]="columnaOrden() === 'stock' ? obtenerEstadoOrden('stock') : null"
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [class.sort-active]="columnaOrden() === 'stock'"
+                  (click)="cambiarOrden('stock')"
+                >
+                  Stock
+
+                  <span class="sort-icon" aria-hidden="true">
+                    {{ columnaOrden() === 'stock'
+                      ? (direccionOrden() === 'asc' ? '↑' : '↓')
+                      : '↕' }}
+                  </span>
+                </button>
+              </th>
+
+              <th
+                scope="col"
+                [attr.aria-sort]="columnaOrden() === 'stockMinimo' ? obtenerEstadoOrden('stockMinimo') : null"
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [class.sort-active]="columnaOrden() === 'stockMinimo'"
+                  (click)="cambiarOrden('stockMinimo')"
+                >
+                  Stock mínimo
+
+                  <span class="sort-icon" aria-hidden="true">
+                    {{ columnaOrden() === 'stockMinimo'
+                      ? (direccionOrden() === 'asc' ? '↑' : '↓')
+                      : '↕' }}
+                  </span>
+                </button>
+              </th>
+
+              <th
+                scope="col"
+                [attr.aria-sort]="columnaOrden() === 'activo' ? obtenerEstadoOrden('activo') : null"
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [class.sort-active]="columnaOrden() === 'activo'"
+                  (click)="cambiarOrden('activo')"
+                >
+                  Estado
+
+                  <span class="sort-icon" aria-hidden="true">
+                    {{ columnaOrden() === 'activo'
+                      ? (direccionOrden() === 'asc' ? '↑' : '↓')
+                      : '↕' }}
+                  </span>
+                </button>
+              </th>
+
+              <th scope="col" class="columna-acciones">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (producto of productosPaginados(); track producto.id) {
+              <tr>
+                <td>{{ producto.id }}</td>
+
+                <td>
+                  <div class="product-info">
+                    <strong>{{ producto.nombre }}</strong>
+                    <span>{{ producto.descripcion }}</span>
+                  </div>
+                </td>
+
+                <td>{{ producto.codigoSku || 'Sin SKU' }}</td>
+
+                <td>{{ formatearPrecio(producto.precio) }}</td>
+
+                <td>
+                  <span
+                    class="stock-value"
+                    [class.stock-low]="tieneStockBajo(producto)"
+                  >
+                    {{ formatearCantidad(producto.stock) }}
+                  </span>
+                </td>
+
+                <td>
+                  {{ formatearCantidad(producto.stockMinimo) }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-active]="producto.activo"
+                    [class.status-inactive]="!producto.activo"
+                  >
+                    {{ producto.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+
+                <td class="columna-acciones">
+  <div class="acciones-producto">
+    <button
+      type="button"
+      class="btn-accion btn-detalle"
+      title="Ver detalle"
+      [disabled]="cargandoEdicion() || cambiandoEstadoId() !== null"
+      [attr.aria-label]="'Ver detalle de ' + producto.nombre"
+      (click)="abrirDetalle(producto, dialogoDetalle)"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    </button>
+
+    @if (puedeGestionarProductos()) {
+      <button
+        type="button"
+        class="btn-accion btn-editar"
+        [title]="producto.activo
+          ? 'Editar producto'
+          : 'No se puede editar un producto inactivo'"
+        [attr.aria-label]="'Editar ' + producto.nombre"
+        [disabled]="
+          !producto.activo ||
+          cargandoEdicion() ||
+          formularioAbierto() ||
+          cambiandoEstadoId() !== null
+        "
+        (click)="abrirEdicion(producto, dialogoProducto)"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m14 5 5 5"></path>
+          <path d="M4 20h4L20 8a2.8 2.8 0 0 0-4-4L4 16v4Z"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="btn-accion"
+        [class.btn-desactivar]="producto.activo"
+        [class.btn-activar]="!producto.activo"
+        [title]="producto.activo
+          ? 'Desactivar producto'
+          : 'Activar producto'"
+        [attr.aria-label]="
+          (producto.activo ? 'Desactivar ' : 'Activar ') +
+          producto.nombre
+        "
+        [disabled]="
+          cargando() ||
+          cargandoEdicion() ||
+          formularioAbierto() ||
+          cambiandoEstadoId() !== null
+        "
+        [attr.aria-busy]="cambiandoEstadoId() === producto.id"
+        (click)="cambiarEstadoProducto(producto)"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9"></circle>
+
+          @if (producto.activo) {
+            <path d="m6 6 12 12"></path>
+          } @else {
+            <path d="m8 12 3 3 5-6"></path>
+          }
+        </svg>
+      </button>
+    }
+  </div>
+</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="pagination-footer">
+        <div
+          class="pagination-info"
+          aria-live="polite"
+        >
+          Mostrando {{ rangoDesde() }}–{{ rangoHasta() }}
+          de {{ totalResultados() }} productos
+        </div>
+
+        <div class="pagination-controls">
+          <div class="page-size-container">
+            <label for="tamano-pagina">
+              Filas por página
+            </label>
+
+            <select
+              #selectorTamano
+              id="tamano-pagina"
+              class="filter-select page-size-select"
+              [value]="tamanoPagina().toString()"
+              (change)="cambiarTamanoPagina(selectorTamano.value)"
+            >
+              @for (opcion of opcionesTamanoPagina; track opcion) {
+                <option [value]="opcion.toString()">
+                  {{ opcion }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <nav
+            class="pagination-navigation"
+            aria-label="Paginación de productos"
+          >
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Primera página"
+              title="Primera página"
+              [disabled]="!puedeRetroceder()"
+              (click)="primeraPagina()"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m11 17-5-5 5-5"></path>
+                <path d="m18 17-5-5 5-5"></path>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Página anterior"
+              title="Página anterior"
+              [disabled]="!puedeRetroceder()"
+              (click)="paginaAnterior()"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+            </button>
+
+            <span
+              class="pagination-current"
+              aria-live="polite"
+            >
+              Página {{ paginaActual() }} de {{ totalPaginas() }}
+            </span>
+
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Página siguiente"
+              title="Página siguiente"
+              [disabled]="!puedeAvanzar()"
+              (click)="paginaSiguiente()"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="pagination-button"
+              aria-label="Última página"
+              title="Última página"
+              [disabled]="!puedeAvanzar()"
+              (click)="ultimaPagina()"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 17 5-5-5-5"></path>
+                <path d="m13 17 5-5-5-5"></path>
+              </svg>
+            </button>
+          </nav>
+        </div>
+      </footer>
+    }
+  </section>
+</section>
+
+<dialog
+  #dialogoProducto
+  class="producto-dialog"
+  [attr.aria-label]="productoEditar()
+    ? 'Editar producto'
+    : 'Registrar nuevo producto'"
+  (close)="alCerrarFormulario()"
+  (cancel)="alCancelarFormulario($event, dialogoProducto)"
+>
+  @if (formularioAbierto()) {
+    <button
+      type="button"
+      class="dialog-close"
+      aria-label="Cerrar formulario"
+      title="Cerrar formulario"
+      [disabled]="formularioProducto()?.guardando() ?? false"
+      (click)="cerrarFormulario(dialogoProducto)"
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m18 6-12 12"></path>
+        <path d="m6 6 12 12"></path>
+      </svg>
+    </button>
+
+    <app-producto-formulario
+      [productoEditar]="productoEditar()"
+      (productoCreado)="alCrearProducto($event, dialogoProducto)"
+      (productoActualizado)="alActualizarProducto($event, dialogoProducto)"
+    ></app-producto-formulario>
+  }
+</dialog>
+
+<dialog
+  #dialogoDetalle
+  class="producto-dialog detalle-dialog"
+  aria-label="Detalle del producto"
+  (close)="alCerrarDetalle(dialogoDetalle)"
+>
+  @if (productoDetalleId(); as id) {
+    <button
+      type="button"
+      class="dialog-close"
+      aria-label="Cerrar detalle"
+      title="Cerrar detalle"
+      (click)="cerrarDetalle(dialogoDetalle)"
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m18 6-12 12"></path>
+        <path d="m6 6 12 12"></path>
+      </svg>
+    </button>
+
+    <app-producto-detalle
+      [productoId]="id"
+    ></app-producto-detalle>
+  }
+</dialog>

@@ -1,0 +1,410 @@
+<section class="producto-formulario">
+  <header class="form-header">
+  <div>
+    <h2>{{ tituloFormulario() }}</h2>
+    <p>{{ descripcionFormulario() }}</p>
+  </div>
+</header>
+
+  <form
+    [formGroup]="formulario"
+    [attr.aria-busy]="guardando()"
+    (ngSubmit)="guardarProducto()"
+    novalidate
+  >
+    <div class="form-body" [attr.inert]="guardando() ? '' : null">
+      <section class="form-section">
+        <h3>Información general</h3>
+
+        <div class="form-field">
+          <label for="nombre">Nombre del producto *</label>
+
+          <input
+            id="nombre"
+            type="text"
+            formControlName="nombre"
+            placeholder="Ej. Martillo de acero"
+            autocomplete="off"
+            [class.invalid]="campoInvalido('nombre')"
+            [attr.aria-invalid]="campoInvalido('nombre')"
+            required
+          />
+
+          @if (campoInvalido('nombre')) {
+            <span class="field-error">
+              El nombre del producto es obligatorio.
+            </span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="descripcion">Descripción</label>
+
+          <textarea
+            id="descripcion"
+            formControlName="descripcion"
+            placeholder="Ingresá una descripción del producto..."
+            rows="3"
+          ></textarea>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="codigoSku">Código SKU</label>
+
+            <input
+              id="codigoSku"
+              type="text"
+              formControlName="codigoSku"
+              placeholder="Ej. HER-MAR-001"
+              maxlength="50"
+              autocomplete="off"
+              [class.invalid]="campoInvalido('codigoSku')"
+              [attr.aria-invalid]="campoInvalido('codigoSku')"
+            />
+
+            <span class="field-hint">
+              Código único de identificación del producto.
+            </span>
+
+            @if (campoInvalido('codigoSku')) {
+              <span class="field-error">
+                El código SKU no puede superar los 50 caracteres.
+              </span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="precio">Precio (ARS) *</label>
+
+            <div class="input-with-prefix">
+              <span class="input-prefix">$</span>
+
+              <input
+                id="precio"
+                type="number"
+                formControlName="precio"
+                min="0"
+                [max]="precioMaximo"
+                step="0.01"
+                placeholder="0,00"
+                [class.invalid]="campoInvalido('precio')"
+                [attr.aria-invalid]="campoInvalido('precio')"
+                required
+              />
+            </div>
+
+            @if (campoInvalido('precio')) {
+              <span class="field-error">
+                @if (controles.precio.hasError('required')) {
+                  El precio es obligatorio.
+                } @else if (controles.precio.hasError('min')) {
+                  El precio no puede ser negativo.
+                } @else if (controles.precio.hasError('max')) {
+                  El precio no puede superar los $9.999.999.999.999,99.
+                } @else {
+                  Ingresá un precio válido con hasta dos decimales.
+                }
+              </span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <h3>Clasificación</h3>
+
+        @if (cargandoClasificaciones()) {
+          <div class="classification-loading" role="status">
+            Cargando categorías, marcas y unidades de medida...
+          </div>
+        } @else if (errorClasificaciones()) {
+          <div class="classification-error" role="alert">
+            <span>{{ errorClasificaciones() }}</span>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="reintentarClasificaciones()"
+            >
+              Reintentar
+            </button>
+          </div>
+        } @else {
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="categoriaId">Categoría</label>
+
+              <select
+                id="categoriaId"
+                formControlName="categoriaId"
+              >
+                <option [ngValue]="null">
+                  Sin categoría
+                </option>
+
+                @for (grupo of categoriasAgrupadas(); track grupo.categoria.id) {
+                  <optgroup [label]="grupo.categoria.nombre">
+                    <option [ngValue]="grupo.categoria.id">
+                      {{ grupo.categoria.nombre }} (General)
+                    </option>
+
+                    @for (subcategoria of grupo.subcategorias; track subcategoria.id) {
+                      <option [ngValue]="subcategoria.id">
+                        {{ subcategoria.nombre }}
+                      </option>
+                    }
+                  </optgroup>
+                }
+              </select>
+
+              <span class="field-hint">
+                Seleccioná una categoría o subcategoría.
+              </span>
+            </div>
+
+            <div class="form-field">
+              <label for="marcaId">Marca</label>
+
+              <select
+                id="marcaId"
+                formControlName="marcaId"
+              >
+                <option [ngValue]="null">
+                  Sin marca
+                </option>
+
+                @for (marca of marcas(); track marca.id) {
+                  <option [ngValue]="marca.id">
+                    {{ marca.nombre }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="unidadMedidaId">Unidad de medida</label>
+
+              <select
+                id="unidadMedidaId"
+                formControlName="unidadMedidaId"
+              >
+                <option [ngValue]="null">
+                  Sin unidad de medida
+                </option>
+
+                @for (unidad of unidadesMedida(); track unidad.id) {
+                  <option [ngValue]="unidad.id">
+                    {{ unidad.nombre }} ({{ unidad.abreviatura }})
+                  </option>
+                }
+              </select>
+
+              <span class="field-hint">
+                Determina cómo se contabilizan las existencias.
+              </span>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="form-section">
+        <h3>Inventario</h3>
+
+        <div class="stock-information">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 11v5"></path>
+            <path d="M12 7h.01"></path>
+          </svg>
+
+          <span>
+            @if (permiteFracciones()) {
+              La unidad de medida seleccionada admite cantidades
+              con hasta tres decimales.
+            } @else {
+              Solo se permiten cantidades enteras.
+            }
+          </span>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+  <label for="stock">
+    {{ modoEdicion() ? 'Stock actual' : 'Stock inicial *' }}
+  </label>
+
+  <input
+    id="stock"
+    type="number"
+    formControlName="stock"
+    min="0"
+    [max]="cantidadMaxima"
+    [step]="permiteFracciones() ? 0.001 : 1"
+    [readOnly]="modoEdicion()"
+    [class.invalid]="campoInvalido('stock')"
+    [attr.aria-invalid]="campoInvalido('stock')"
+    required
+  />
+
+  <span class="field-hint">
+    @if (modoEdicion()) {
+      El stock solo puede modificarse mediante movimientos de inventario.
+    } @else {
+      Cantidad disponible al registrar el producto.
+    }
+  </span>
+
+  @if (campoInvalido('stock')) {
+    <span class="field-error">
+      @if (controles.stock.hasError('required')) {
+        El stock es obligatorio.
+      } @else if (controles.stock.hasError('min')) {
+        El stock no puede ser negativo.
+      } @else if (controles.stock.hasError('max')) {
+        El stock no puede superar 999.999.999.999,999.
+      } @else if (controles.stock.hasError('cantidadEntera')) {
+        La unidad de medida seleccionada solo admite
+        cantidades enteras.
+      } @else {
+        Ingresá una cantidad válida con hasta tres decimales.
+      }
+    </span>
+  }
+</div>
+
+          <div class="form-field">
+            <label for="stockMinimo">Stock mínimo *</label>
+
+            <input
+              id="stockMinimo"
+              type="number"
+              formControlName="stockMinimo"
+              min="0"
+              [max]="cantidadMaxima"
+              [step]="permiteFracciones() ? 0.001 : 1"
+              [class.invalid]="campoInvalido('stockMinimo')"
+              [attr.aria-invalid]="campoInvalido('stockMinimo')"
+              required
+            />
+
+            <span class="field-hint">
+              Cantidad mínima para generar alertas de reposición.
+            </span>
+
+            @if (campoInvalido('stockMinimo')) {
+              <span class="field-error">
+                @if (controles.stockMinimo.hasError('required')) {
+                  El stock mínimo es obligatorio.
+                } @else if (controles.stockMinimo.hasError('min')) {
+                  El stock mínimo no puede ser negativo.
+                } @else if (controles.stockMinimo.hasError('max')) {
+                  El stock mínimo no puede superar 999.999.999.999,999.
+                } @else if (controles.stockMinimo.hasError('cantidadEntera')) {
+                  La unidad de medida seleccionada solo admite
+                  cantidades enteras.
+                } @else {
+                  Ingresá una cantidad válida con hasta tres decimales.
+                }
+              </span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <p class="required-fields">
+        Los campos marcados con (*) son obligatorios.
+      </p>
+    </div>
+
+    @if (errorGuardado()) {
+      <div class="save-error" role="alert">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 8v4"></path>
+          <path d="M12 16h.01"></path>
+        </svg>
+
+        <div class="save-error-content">
+          <strong>
+            {{ modoEdicion()
+            ? 'No se pudo actualizar el producto'
+            : 'No se pudo registrar el producto' }}
+            </strong>
+          <span>{{ errorGuardado() }}</span>
+        </div>
+      </div>
+    }
+
+    <footer class="form-footer">
+      <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="guardando()"
+      (click)="limpiarFormulario()">
+      {{ modoEdicion()
+      ? 'Restablecer cambios'
+      : 'Limpiar formulario' }}
+</button>
+
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="
+          guardando() ||
+          cargandoClasificaciones() ||
+          !!errorClasificaciones()
+        "
+      >
+        @if (guardando()) {
+          <span
+            class="save-spinner"
+            aria-hidden="true"
+          ></span>
+
+          {{ modoEdicion()
+  ? 'Guardando cambios...'
+  : 'Guardando producto...' }}
+        } @else {
+          <svg
+            width="18"
+            height="18"F
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"></path>
+            <path d="M17 21v-8H7v8"></path>
+            <path d="M7 3v5h10"></path>
+          </svg>
+
+          {{ modoEdicion() ? 'Guardar cambios' : 'Guardar producto' }}
+        }
+      </button>
+    </footer>
+  </form>
+</section>
