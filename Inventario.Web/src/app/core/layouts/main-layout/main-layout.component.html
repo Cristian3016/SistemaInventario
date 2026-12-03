@@ -80,6 +80,21 @@
     Marcas
   </button>
 }
+@if (puedeVerUnidades()) {
+  <button
+    type="button"
+    class="navigation-item"
+    routerLink="/unidades-medida"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="7" width="18" height="10" rx="2"/>
+      <path d="M7 7v5M10 7v3M13 7v5M16 7v3"/>
+    </svg>
+    Unidades de medida
+  </button>
+}
         @if (puedeVerInventario()) {
           <button type="button" class="navigation-item" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true">

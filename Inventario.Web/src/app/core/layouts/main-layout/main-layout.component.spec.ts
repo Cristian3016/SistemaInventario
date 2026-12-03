@@ -196,10 +196,11 @@ describe('MainLayoutComponent', () => {
     fixture.detectChanges();
 
     expect(obtenerOpcionesMenu()).toEqual([
-  'Dashboard',
+   'Dashboard',
   'Productos',
   'Categorías',
   'Marcas',
+  'Unidades de medida',
   'Inventario',
   'Compras',
   'Ventas',

@@ -60,6 +60,13 @@ export const routes: Routes = [
     permissionGuard(Permisos.MarcasGestionar)
   ],
 },
+{
+  path: 'unidades-medida',
+  canActivate: [permissionGuard(Permisos.UnidadesGestionar)],
+  loadComponent: () =>
+    import('./features/unidades-medida/unidades-medida.component')
+      .then(m => m.UnidadesMedidaComponent)
+},
     ]
   },
   {
