@@ -50,6 +50,16 @@ export const routes: Routes = [
     permissionGuard(Permisos.CategoriasGestionar)
   ],
 },
+{
+  path: 'marcas',
+  loadComponent: () =>
+    import('./features/marcas/marcas.component').then(
+      (m) => m.MarcasComponent
+    ),
+  canActivate: [
+    permissionGuard(Permisos.MarcasGestionar)
+  ],
+},
     ]
   },
   {

@@ -199,6 +199,7 @@ describe('MainLayoutComponent', () => {
   'Dashboard',
   'Productos',
   'Categorías',
+  'Marcas',
   'Inventario',
   'Compras',
   'Ventas',

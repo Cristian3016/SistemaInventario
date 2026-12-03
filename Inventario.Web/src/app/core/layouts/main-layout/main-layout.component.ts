@@ -46,6 +46,9 @@ export class MainLayoutComponent {
   readonly puedeVerCategorias = computed(() =>
   this.authService.hasPermission(Permisos.CategoriasGestionar)
 );
+readonly puedeVerMarcas = computed(() =>
+  this.authService.hasPermission(Permisos.MarcasGestionar)
+);
 
   readonly puedeVerInventario = computed(() =>
     this.authService.hasPermission(Permisos.StockGestionar)
@@ -92,6 +95,7 @@ export class MainLayoutComponent {
   readonly puedeVerGestionComercial = computed(() =>
   this.puedeVerProductos() ||
   this.puedeVerCategorias() ||
+  this.puedeVerMarcas() ||
   this.puedeVerInventario() ||
   this.puedeVerCompras() ||
   this.puedeVerVentas() ||
