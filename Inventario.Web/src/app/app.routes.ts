@@ -9,13 +9,13 @@ export const routes: Routes = [
   {
     path: '',
     redirectTo: 'login',
-    pathMatch: 'full'
+    pathMatch: 'full',
   },
   {
     path: 'login',
     loadComponent: () =>
       import('./features/auth/login/login.component')
-        .then(m => m.LoginComponent)
+        .then(m => m.LoginComponent),
   },
   {
     path: '',
@@ -29,57 +29,66 @@ export const routes: Routes = [
         path: 'dashboard',
         loadComponent: () =>
           import('./features/dashboard/dashboard.component')
-            .then(m => m.DashboardComponent)
+            .then(m => m.DashboardComponent),
       },
       {
         path: 'productos',
         canActivate: [
-          permisoGuard(Permisos.ProductosVer)
+          permisoGuard(Permisos.ProductosVer),
         ],
         loadComponent: () =>
           import('./features/productos/productos.component')
-            .then(m => m.ProductosComponent)
+            .then(m => m.ProductosComponent),
       },
       {
-  path: 'categorias',
-  loadComponent: () =>
-    import('./features/categorias/categorias.component').then(
-      (m) => m.CategoriasComponent
-    ),
-  canActivate: [
-    permissionGuard(Permisos.CategoriasGestionar)
-  ],
-},
-{
-  path: 'marcas',
-  loadComponent: () =>
-    import('./features/marcas/marcas.component').then(
-      (m) => m.MarcasComponent
-    ),
-  canActivate: [
-    permissionGuard(Permisos.MarcasGestionar)
-  ],
-},
-{
-  path: 'unidades-medida',
-  canActivate: [permissionGuard(Permisos.UnidadesGestionar)],
-  loadComponent: () =>
-    import('./features/unidades-medida/unidades-medida.component')
-      .then(m => m.UnidadesMedidaComponent)
-},
-{
-  path: 'proveedores',
-  canActivate: [
-    permissionGuard(Permisos.ProveedoresGestionar)
-  ],
-  loadComponent: () =>
-    import('./features/proveedores/proveedores.component')
-      .then(m => m.ProveedoresComponent)
-},
-    ]
+        path: 'categorias',
+        canActivate: [
+          permissionGuard(Permisos.CategoriasGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/categorias/categorias.component')
+            .then(m => m.CategoriasComponent),
+      },
+      {
+        path: 'marcas',
+        canActivate: [
+          permissionGuard(Permisos.MarcasGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/marcas/marcas.component')
+            .then(m => m.MarcasComponent),
+      },
+      {
+        path: 'unidades-medida',
+        canActivate: [
+          permissionGuard(Permisos.UnidadesGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/unidades-medida/unidades-medida.component')
+            .then(m => m.UnidadesMedidaComponent),
+      },
+      {
+        path: 'proveedores',
+        canActivate: [
+          permissionGuard(Permisos.ProveedoresGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/proveedores/proveedores.component')
+            .then(m => m.ProveedoresComponent),
+      },
+      {
+        path: 'clientes',
+        canActivate: [
+          permissionGuard(Permisos.ClientesGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/clientes/clientes.component')
+            .then(m => m.ClientesComponent),
+      },
+    ],
   },
   {
     path: '**',
-    redirectTo: 'login'
-  }
+    redirectTo: 'login',
+  },
 ];

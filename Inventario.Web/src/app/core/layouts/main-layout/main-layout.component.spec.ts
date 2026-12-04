@@ -179,16 +179,15 @@ describe('MainLayoutComponent', () => {
     ).map(boton => boton.textContent?.trim());
 
     expect(opciones).toEqual([
-  'Inventario',
-  'Compras',
-  'Ventas',
-  'Clientes',
-  'Caja',
-  'Reportes',
-  'Usuarios',
-  'Roles y permisos',
-  'Auditoría'
-]);
+      'Inventario',
+      'Compras',
+      'Ventas',
+      'Caja',
+      'Reportes',
+      'Usuarios',
+      'Roles y permisos',
+      'Auditoría',
+    ]);
   });
 
   it('debe mostrar todos los módulos cuando el usuario tiene todos los permisos', () => {

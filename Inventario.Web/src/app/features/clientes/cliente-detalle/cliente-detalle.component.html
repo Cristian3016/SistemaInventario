@@ -1,0 +1,135 @@
+<section class="detalle-container">
+  <header class="detalle-header">
+    <span class="detalle-eyebrow">Gestión comercial</span>
+    <h2>Detalle del cliente</h2>
+    <p>Consultá la información registrada del cliente.</p>
+  </header>
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status">
+      <div class="loading-spinner"></div>
+      <h3>Cargando cliente</h3>
+      <p>Obteniendo información del servidor...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-state" role="alert">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7v6M12 16h.01"/>
+      </svg>
+
+      <h3>No se pudo consultar el cliente</h3>
+      <p>{{ errorMessage() }}</p>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="cargarCliente()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (cliente(); as datos) {
+    <div class="detalle-content">
+      <div class="cliente-profile">
+        <div class="cliente-avatar" aria-hidden="true">
+          {{ iniciales() }}
+        </div>
+
+        <div class="cliente-identidad">
+          <h3>{{ datos.nombreRazonSocial }}</h3>
+          <span>Cliente #{{ datos.id }}</span>
+        </div>
+
+        <span
+          class="status-badge"
+          [class.status-active]="datos.activo"
+          [class.status-inactive]="!datos.activo"
+        >
+          <span class="status-dot"></span>
+          {{ datos.activo ? 'Activo' : 'Inactivo' }}
+        </span>
+      </div>
+
+      <section class="detalle-section">
+        <h3>Información general</h3>
+
+        <dl class="detalle-grid">
+          <div class="detalle-item">
+            <dt>Identificador</dt>
+            <dd>#{{ datos.id }}</dd>
+          </div>
+
+          <div class="detalle-item">
+            <dt>Nombre o razón social</dt>
+            <dd>{{ datos.nombreRazonSocial }}</dd>
+          </div>
+
+          <div class="detalle-item">
+            <dt>Tipo de documento</dt>
+            <dd>{{ datos.tipoDocumento || 'Sin documento' }}</dd>
+          </div>
+
+          <div class="detalle-item">
+            <dt>Número de documento</dt>
+            <dd>{{ datos.numeroDocumento || 'Sin documento' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="detalle-section">
+        <h3>Información de contacto</h3>
+
+        <dl class="detalle-grid">
+          <div class="detalle-item">
+            <dt>Correo electrónico</dt>
+            <dd>{{ datos.email || 'Sin correo electrónico' }}</dd>
+          </div>
+
+          <div class="detalle-item">
+            <dt>Teléfono</dt>
+            <dd>{{ datos.telefono || 'Sin teléfono' }}</dd>
+          </div>
+
+          <div class="detalle-item full-width">
+            <dt>Dirección</dt>
+            <dd>{{ datos.direccion || 'Sin dirección' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="detalle-section">
+        <h3>Información del registro</h3>
+
+        <dl class="detalle-grid">
+          <div class="detalle-item">
+            <dt>Fecha de creación</dt>
+            <dd>{{ fechaCreacionFormateada() }}</dd>
+          </div>
+
+          <div class="detalle-item">
+            <dt>Estado actual</dt>
+            <dd>{{ datos.activo ? 'Activo' : 'Inactivo' }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  }
+
+  <footer class="detalle-footer">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      cdkFocusInitial
+      (click)="cerrarDetalle()"
+    >
+      Cerrar
+    </button>
+  </footer>
+</section>

@@ -1,0 +1,481 @@
+<section class="clientes-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <span class="page-eyebrow">Gestión comercial</span>
+      <h1>Clientes</h1>
+      <p>Administrá los clientes registrados en el sistema.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="actualizarListado()"
+        [disabled]="isLoading() || hayModalAbierto()"
+      >
+        {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="abrirFormulario()"
+        [disabled]="isLoading() || hayModalAbierto()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Nuevo cliente
+      </button>
+    </div>
+  </header>
+
+  <section class="stats-grid">
+    <article class="stat-card stat-total">
+      <span class="stat-label">Total de clientes</span>
+      <strong class="stat-value">{{ totalClientes() }}</strong>
+      <span class="stat-description">Clientes registrados</span>
+    </article>
+
+    <article class="stat-card stat-active">
+      <span class="stat-label">Clientes activos</span>
+      <strong class="stat-value">{{ clientesActivos() }}</strong>
+      <span class="stat-description">Disponibles para operaciones</span>
+    </article>
+
+    <article class="stat-card stat-inactive">
+      <span class="stat-label">Clientes inactivos</span>
+      <strong class="stat-value">{{ clientesInactivos() }}</strong>
+      <span class="stat-description">Actualmente deshabilitados</span>
+    </article>
+  </section>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Cerrar mensaje de error"
+        (click)="cerrarMensajeError()"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ successMessage() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Cerrar mensaje de éxito"
+        (click)="cerrarMensajeExito()"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  @if (mostrarFormulario()) {
+    <div class="modal-overlay">
+      <div
+        class="modal-container"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="modoEdicion() ? 'Editar cliente' : 'Formulario de cliente'"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="formularioCliente.cancelarFormulario()"
+      >
+        <app-cliente-formulario
+          #formularioCliente
+          [cliente]="clienteSeleccionado()"
+          (clienteGuardado)="onClienteGuardado($event)"
+          (cancelar)="cerrarFormulario()"
+        ></app-cliente-formulario>
+      </div>
+    </div>
+  }
+
+  @if (mostrarDetalle()) {
+    @if (clienteDetalleId(); as id) {
+      <div class="modal-overlay">
+        <div
+          class="modal-container"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detalle del cliente"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (keydown.escape)="cerrarDetalle()"
+        >
+          <app-cliente-detalle
+            [clienteId]="id"
+            (cerrar)="cerrarDetalle()"
+          ></app-cliente-detalle>
+        </div>
+      </div>
+    }
+  }
+
+  @if (mostrarConfirmacionEstado()) {
+    @if (clienteCambioEstado(); as clienteEstado) {
+      <div class="modal-overlay">
+        <div
+          class="modal-container modal-confirmacion"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="confirmacionEstadoTitulo"
+          aria-describedby="confirmacionEstadoDescripcion"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (keydown.escape)="cancelarCambioEstado()"
+        >
+          <div class="confirmacion-container">
+            <div class="confirmacion-header">
+              <div
+                class="confirmacion-icon"
+                [class.confirmacion-danger]="clienteEstado.activo"
+                [class.confirmacion-success]="!clienteEstado.activo"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  @if (clienteEstado.activo) {
+                    <path d="M10.3 3.9 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+                    <path d="M12 9v4M12 17h.01"/>
+                  } @else {
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="m8 12 3 3 5-6"/>
+                  }
+                </svg>
+              </div>
+
+              <div>
+                <span class="confirmacion-eyebrow">
+                  Gestión comercial
+                </span>
+
+                <h2 id="confirmacionEstadoTitulo">
+                  {{ clienteEstado.activo ? 'Desactivar cliente' : 'Activar cliente' }}
+                </h2>
+              </div>
+            </div>
+
+            <div class="confirmacion-content">
+              <p id="confirmacionEstadoDescripcion">
+                ¿Estás seguro de que querés
+                {{ clienteEstado.activo ? 'desactivar' : 'activar' }}
+                al siguiente cliente?
+              </p>
+
+              <div class="confirmacion-cliente">
+                <strong>{{ clienteEstado.nombreRazonSocial }}</strong>
+
+                <span>
+                  Cliente #{{ clienteEstado.id }} ·
+                  {{ formatearDocumento(clienteEstado) }}
+                </span>
+              </div>
+
+              <div
+                class="confirmacion-aviso"
+                [class.aviso-danger]="clienteEstado.activo"
+                [class.aviso-success]="!clienteEstado.activo"
+              >
+                @if (clienteEstado.activo) {
+                  El cliente dejará de estar disponible para nuevas
+                  operaciones. Sus datos y su historial se conservarán.
+                  Podrás activarlo nuevamente.
+                } @else {
+                  El cliente volverá a estar disponible para nuevas
+                  operaciones dentro del sistema.
+                }
+              </div>
+
+              @if (errorCambioEstado()) {
+                <div class="confirmacion-error" role="alert">
+                  {{ errorCambioEstado() }}
+                </div>
+              }
+            </div>
+
+            <footer class="confirmacion-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                cdkFocusInitial
+                [disabled]="isChangingState()"
+                (click)="cancelarCambioEstado()"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-confirmar"
+                [class.btn-confirmar-danger]="clienteEstado.activo"
+                [class.btn-confirmar-success]="!clienteEstado.activo"
+                [disabled]="isChangingState()"
+                (click)="confirmarCambioEstado()"
+              >
+                @if (isChangingState()) {
+                  <span class="confirmacion-spinner"></span>
+                  {{ clienteEstado.activo ? 'Desactivando...' : 'Activando...' }}
+                } @else {
+                  {{ clienteEstado.activo ? 'Desactivar' : 'Activar' }}
+                }
+              </button>
+            </footer>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  <section class="clientes-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Listado de clientes</h2>
+        <p>Consultá y administrá la información de tus clientes.</p>
+      </div>
+
+      <span class="results-count">
+        {{ clientesFiltrados().length }}
+        {{ clientesFiltrados().length === 1 ? 'resultado' : 'resultados' }}
+      </span>
+    </div>
+
+    <div class="filters-container">
+      <div class="filter-group search-group">
+        <label for="buscarCliente">Buscar cliente</label>
+
+        <input
+          id="buscarCliente"
+          type="search"
+          class="form-control"
+          placeholder="Nombre, razón social o documento"
+          [ngModel]="busqueda()"
+          (ngModelChange)="actualizarBusqueda($event)"
+          [disabled]="hayModalAbierto()"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="estadoCliente">Estado</label>
+
+        <select
+          id="estadoCliente"
+          class="form-control"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="cambiarFiltroEstado($event)"
+          [disabled]="hayModalAbierto()"
+        >
+          <option value="todos">Todos los estados</option>
+          <option value="activos">Activos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-clear"
+        (click)="limpiarFiltros()"
+        [disabled]="hayModalAbierto() || (!busqueda() && filtroEstado() === 'todos')"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status">
+        <div class="loading-spinner"></div>
+        <h3>Cargando clientes</h3>
+        <p>Obteniendo información del servidor...</p>
+      </div>
+    } @else if (errorMessage() && clientes().length === 0) {
+      <div class="empty-state">
+        <h3>No se pudo cargar el listado</h3>
+        <p>Intentá actualizar la información nuevamente.</p>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="actualizarListado()"
+          [disabled]="hayModalAbierto()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (clientesFiltrados().length === 0) {
+      <div class="empty-state">
+        @if (clientes().length === 0) {
+          <h3>No hay clientes registrados</h3>
+          <p>Los clientes registrados aparecerán en este listado.</p>
+        } @else {
+          <h3>No se encontraron resultados</h3>
+          <p>No hay clientes que coincidan con los filtros seleccionados.</p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="limpiarFiltros()"
+            [disabled]="hayModalAbierto()"
+          >
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="clientes-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Nombre o razón social</th>
+              <th scope="col">Documento</th>
+              <th scope="col">Correo electrónico</th>
+              <th scope="col">Teléfono</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="acciones-header">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (cliente of clientesFiltrados(); track cliente.id) {
+              <tr>
+                <td class="cliente-id">
+                  #{{ cliente.id }}
+                </td>
+
+                <td>
+                  <div class="cliente-info">
+                    <span class="cliente-name">
+                      {{ cliente.nombreRazonSocial }}
+                    </span>
+
+                    <span class="cliente-address">
+                      {{ cliente.direccion || 'Sin dirección' }}
+                    </span>
+                  </div>
+                </td>
+
+                <td>{{ formatearDocumento(cliente) }}</td>
+
+                <td>{{ cliente.email || 'Sin correo' }}</td>
+
+                <td>{{ cliente.telefono || 'Sin teléfono' }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-active]="cliente.activo"
+                    [class.status-inactive]="!cliente.activo"
+                  >
+                    <span class="status-dot"></span>
+                    {{ cliente.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+
+                <td class="acciones-cell">
+                  <div class="acciones-cliente">
+                    <button
+                      type="button"
+                      class="btn-action btn-detail"
+                      [disabled]="isLoading() || hayModalAbierto()"
+                      [attr.aria-label]="'Ver detalle de ' + cliente.nombreRazonSocial"
+                      title="Ver detalle"
+                      (click)="verDetalle(cliente)"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+
+                      <span>Ver detalle</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-action btn-edit"
+                      [disabled]="!cliente.activo || isLoading() || hayModalAbierto()"
+                      [attr.aria-label]="'Editar cliente ' + cliente.nombreRazonSocial"
+                      [attr.title]="cliente.activo ? 'Editar cliente' : 'El cliente está inactivo'"
+                      (click)="editarCliente(cliente)"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4z"/>
+                      </svg>
+
+                      <span>Editar</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-action btn-state"
+                      [class.btn-deactivate]="cliente.activo"
+                      [class.btn-activate]="!cliente.activo"
+                      [disabled]="isLoading() || hayModalAbierto() || isChangingState()"
+                      [attr.aria-label]="(cliente.activo ? 'Desactivar cliente ' : 'Activar cliente ') + cliente.nombreRazonSocial"
+                      [attr.title]="cliente.activo ? 'Desactivar cliente' : 'Activar cliente'"
+                      (click)="solicitarCambioEstado(cliente)"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 3v9"/>
+                        <path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>
+                      </svg>
+
+                      <span>
+                        {{ cliente.activo ? 'Desactivar' : 'Activar' }}
+                      </span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        Mostrando {{ clientesFiltrados().length }} de
+        {{ totalClientes() }} clientes
+      </footer>
+    }
+  </section>
+</section>

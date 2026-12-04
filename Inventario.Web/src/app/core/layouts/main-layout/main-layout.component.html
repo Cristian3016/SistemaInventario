@@ -146,14 +146,20 @@
 }
 
         @if (puedeVerClientes()) {
-          <button type="button" class="navigation-item" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="9" cy="7" r="4"/>
-              <path d="M2 21v-3a7 7 0 0 1 14 0v3M17 3a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 6"/>
-            </svg>
-            Clientes
-          </button>
-        }
+  <button
+    type="button"
+    class="navigation-item"
+    routerLink="/clientes"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="9" cy="7" r="4"/>
+      <path d="M2 21v-3a7 7 0 0 1 14 0v3M17 3a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 6"/>
+    </svg>
+    Clientes
+  </button>
+}
       }
 
       @if (puedeVerFinanzas()) {
