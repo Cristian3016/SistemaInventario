@@ -77,6 +77,15 @@ export const routes: Routes = [
             .then(m => m.ProveedoresComponent),
       },
       {
+        path: 'inventario',
+        canActivate: [
+          permissionGuard(Permisos.StockGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/inventario/inventario.component')
+            .then(m => m.InventarioComponent),
+      },
+      {
         path: 'clientes',
         canActivate: [
           permissionGuard(Permisos.ClientesGestionar),
