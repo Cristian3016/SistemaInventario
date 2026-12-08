@@ -1,0 +1,903 @@
+@if (mostrarAnulacionCompra()) {
+  <section class="cancel-purchase">
+    <header class="delete-header">
+      <div class="delete-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="m6 6 12 12"/>
+        </svg>
+      </div>
+
+      <div class="delete-heading">
+        <h2
+          id="compra-detalle-titulo"
+          tabindex="-1"
+        >
+          Anular compra
+        </h2>
+
+        <p>Confirmación de operación comercial</p>
+      </div>
+    </header>
+
+    <div class="delete-body">
+      @if (errorAnulacion()) {
+        <div class="delete-error" role="alert">
+          {{ errorAnulacion() }}
+        </div>
+      }
+
+      <p class="delete-question">
+        ¿Estás seguro de que querés anular esta compra?
+      </p>
+
+      @if (compra(); as datos) {
+        <section class="delete-product">
+          <h3>Compra #{{ datos.id }}</h3>
+
+          <div class="delete-product-row">
+            <span>Proveedor</span>
+            <strong>{{ datos.proveedor }}</strong>
+          </div>
+
+          <div class="delete-product-row">
+            <span>Número de comprobante</span>
+            <strong>
+              {{ datos.numeroComprobante || 'Sin comprobante' }}
+            </strong>
+          </div>
+
+          <div class="delete-product-row">
+            <span>Productos registrados</span>
+            <strong>{{ cantidadProductos() }}</strong>
+          </div>
+
+          <div class="delete-product-row">
+            <span>Total de la compra</span>
+            <strong>
+              {{ formatearMoneda(totalCompra()) }}
+            </strong>
+          </div>
+
+          <div class="cancel-status">
+            <div class="cancel-status-row">
+              <span>Estado actual</span>
+
+              <span class="status-badge status-draft">
+                <span class="status-dot"></span>
+                Borrador
+              </span>
+            </div>
+
+            <div class="cancel-status-row">
+              <span>Estado resultante</span>
+
+              <span class="status-badge status-cancelled">
+                <span class="status-dot"></span>
+                Anulada
+              </span>
+            </div>
+          </div>
+        </section>
+      }
+
+      <div class="cancel-information">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+
+        <div>
+          <strong>Información del inventario</strong>
+
+          <p>
+            La anulación de esta compra no generará
+            movimientos de inventario ni modificará
+            el stock de los productos.
+          </p>
+        </div>
+      </div>
+
+      <div class="cancel-warning">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 2 20h20L12 3Z"/>
+          <path d="M12 9v5M12 17h.01"/>
+        </svg>
+
+        <div>
+          <strong>Esta operación es definitiva</strong>
+
+          <p>
+            La compra permanecerá registrada en el
+            historial del sistema, pero no podrá
+            modificarse ni confirmarse.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="delete-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isCancelling()"
+        (click)="cancelarAnulacionCompra()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-danger btn-cancel-purchase-submit"
+        [disabled]="isCancelling()"
+        (click)="anularCompra()"
+      >
+        @if (isCancelling()) {
+          <span
+            class="delete-spinner"
+            aria-hidden="true"
+          ></span>
+
+          Anulando...
+        } @else {
+          Anular compra
+        }
+      </button>
+    </footer>
+  </section>
+} @else if (mostrarConfirmacionCompra()) {
+  <section class="confirm-purchase">
+    <header class="confirm-header">
+      <div class="confirm-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="m8 12 3 3 5-6"/>
+        </svg>
+      </div>
+
+      <div class="confirm-heading">
+        <h2
+          id="compra-detalle-titulo"
+          tabindex="-1"
+        >
+          Confirmar compra
+        </h2>
+
+        <p>Confirmación de operación comercial</p>
+      </div>
+    </header>
+
+    <div class="confirm-body">
+      @if (errorConfirmacion()) {
+        <div class="confirm-error" role="alert">
+          {{ errorConfirmacion() }}
+        </div>
+      }
+
+      <p class="confirm-question">
+        ¿Estás seguro de que querés confirmar esta compra?
+      </p>
+
+      @if (compra(); as datos) {
+        <section class="confirm-summary">
+          <h3>Compra #{{ datos.id }}</h3>
+
+          <div class="confirm-summary-row">
+            <span>Proveedor</span>
+            <strong>{{ datos.proveedor }}</strong>
+          </div>
+
+          <div class="confirm-summary-row">
+            <span>Número de comprobante</span>
+            <strong>
+              {{ datos.numeroComprobante || 'Sin comprobante' }}
+            </strong>
+          </div>
+
+          <div class="confirm-summary-row">
+            <span>Productos registrados</span>
+            <strong>{{ cantidadProductos() }}</strong>
+          </div>
+
+          <div class="confirm-summary-row confirm-total">
+            <span>Total de la compra</span>
+            <strong>
+              {{ formatearMoneda(totalCompra()) }}
+            </strong>
+          </div>
+        </section>
+      }
+
+      <div class="confirm-information">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+
+        <div>
+          <strong>Actualización de inventario</strong>
+
+          <p>
+            Al confirmar la compra, se registrarán
+            las entradas de stock correspondientes
+            a los productos incluidos.
+          </p>
+        </div>
+      </div>
+
+      <div class="confirm-warning">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 2 20h20L12 3Z"/>
+          <path d="M12 9v5M12 17h.01"/>
+        </svg>
+
+        <div>
+          <strong>Esta operación es definitiva</strong>
+
+          <p>
+            Una vez confirmada la compra, no podrás
+            agregar, editar ni eliminar sus productos.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="confirm-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isConfirming()"
+        (click)="cancelarConfirmacionCompra()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-success"
+        [disabled]="isConfirming()"
+        (click)="confirmarCompra()"
+      >
+        @if (isConfirming()) {
+          <span
+            class="confirm-spinner"
+            aria-hidden="true"
+          ></span>
+
+          Confirmando...
+        } @else {
+          Confirmar compra
+        }
+      </button>
+    </footer>
+  </section>
+} @else if (detalleParaEliminar(); as detalle) {
+  <section class="delete-confirmation">
+    <header class="delete-header">
+      <div class="delete-icon">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M3 6h18"/>
+          <path d="M8 6V3h8v3"/>
+          <path d="m5 6 1 15h12l1-15"/>
+          <path d="M10 10v7M14 10v7"/>
+        </svg>
+      </div>
+
+      <div class="delete-heading">
+        <h2
+          id="compra-detalle-titulo"
+          tabindex="-1"
+        >
+          Eliminar producto
+        </h2>
+
+        <p>Confirmación de eliminación</p>
+      </div>
+    </header>
+
+    <div class="delete-body">
+      @if (errorEliminacion()) {
+        <div
+          class="delete-error"
+          role="alert"
+        >
+          {{ errorEliminacion() }}
+        </div>
+      }
+
+      <p class="delete-question">
+        ¿Estás seguro de que querés eliminar este
+        producto de la compra?
+      </p>
+
+      <section class="delete-product">
+        <h3>{{ detalle.producto }}</h3>
+
+        <div class="delete-product-row">
+          <span>ID del producto</span>
+          <strong>#{{ detalle.productoId }}</strong>
+        </div>
+
+        <div class="delete-product-row">
+          <span>Cantidad</span>
+          <strong>
+            {{ formatearCantidad(detalle.cantidad) }}
+          </strong>
+        </div>
+
+        <div class="delete-product-row">
+          <span>Precio unitario</span>
+          <strong>
+            {{ formatearMoneda(detalle.precioUnitario) }}
+          </strong>
+        </div>
+
+        <div class="delete-product-row delete-subtotal">
+          <span>Subtotal</span>
+          <strong>
+            {{ formatearMoneda(detalle.subtotal) }}
+          </strong>
+        </div>
+      </section>
+
+      <div class="delete-warning">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M12 3 2 20h20L12 3Z"/>
+          <path d="M12 9v5M12 17h.01"/>
+        </svg>
+
+        <div>
+          <strong>Información importante</strong>
+
+          <p>
+            Se actualizará el total de la compra.
+            Esta operación no afectará el stock
+            del producto.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="delete-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isDeleting()"
+        (click)="cancelarEliminacion()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-danger"
+        [disabled]="isDeleting()"
+        (click)="confirmarEliminacion()"
+      >
+        @if (isDeleting()) {
+          <span
+            class="delete-spinner"
+            aria-hidden="true"
+          ></span>
+
+          Eliminando...
+        } @else {
+          Eliminar producto
+        }
+      </button>
+    </footer>
+  </section>
+} @else if (mostrarFormulario()) {
+  @if (compra(); as datos) {
+    <span
+      id="compra-detalle-titulo"
+      class="visually-hidden"
+    >
+      {{ modoEdicion() ? 'Editar producto' : 'Agregar producto' }}
+    </span>
+
+    <app-compra-detalle-formulario
+      [compraId]="datos.id"
+      [proveedorId]="datos.proveedorId"
+      [detalle]="detalleSeleccionado()"
+      [detallesExistentes]="datos.detalles"
+      (detalleGuardado)="onDetalleGuardado($event)"
+      (cancelar)="cerrarFormulario()"
+    ></app-compra-detalle-formulario>
+  }
+} @else {
+  <section class="compra-detalle">
+    <header class="detail-header">
+      <div class="detail-heading">
+        <span class="detail-eyebrow">
+          Gestión comercial
+        </span>
+
+        <h2
+  id="compra-detalle-titulo"
+  tabindex="-1"
+>
+  Detalle de compra
+</h2>
+
+        <p>
+          Consultá la información y los productos
+          registrados en esta compra.
+        </p>
+      </div>
+
+      @if (compra(); as datos) {
+        <span
+          class="status-badge"
+          [ngClass]="obtenerClaseEstado(datos.estado)"
+        >
+          <span class="status-dot"></span>
+          {{ datos.estado }}
+        </span>
+      }
+    </header>
+
+    <div class="detail-body">
+      @if (successMessage()) {
+        <div
+          class="alert alert-success"
+          role="status"
+        >
+          <div class="alert-content">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m8 12 3 3 5-6"/>
+            </svg>
+
+            <span>{{ successMessage() }}</span>
+          </div>
+
+          <button
+            type="button"
+            class="alert-close"
+            aria-label="Cerrar mensaje de éxito"
+            (click)="cerrarMensajeExito()"
+          >
+            &times;
+          </button>
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <div class="loading-spinner"></div>
+
+          <h3>Cargando compra</h3>
+
+          <p>Obteniendo información del servidor...</p>
+        </div>
+      } @else if (errorMessage()) {
+        <div class="error-state" role="alert">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8v5M12 16h.01"/>
+          </svg>
+
+          <h3>No se pudo cargar la compra</h3>
+
+          <p>{{ errorMessage() }}</p>
+
+          <button
+            type="button"
+            class="btn btn-secondary btn-retry"
+            (click)="cargarCompra()"
+          >
+            Reintentar
+          </button>
+        </div>
+      } @else if (compra(); as datos) {
+        <section
+          class="information-section"
+          aria-labelledby="informacion-compra"
+        >
+          <h3 id="informacion-compra">
+            Información general
+          </h3>
+
+          <div class="information-grid">
+            <div class="information-item">
+              <span class="information-label">
+                Número de compra
+              </span>
+
+              <strong class="information-value compra-id">
+                #{{ datos.id }}
+              </strong>
+            </div>
+
+            <div class="information-item">
+              <span class="information-label">
+                Proveedor
+              </span>
+
+              <strong class="information-value">
+                {{ datos.proveedor }}
+              </strong>
+            </div>
+
+            <div class="information-item">
+              <span class="information-label">
+                Fecha y hora
+              </span>
+
+              <strong class="information-value">
+                {{ formatearFecha(datos.fechaCompra) }}
+              </strong>
+            </div>
+
+            <div class="information-item">
+              <span class="information-label">
+                Número de comprobante
+              </span>
+
+              <strong class="information-value">
+                {{ datos.numeroComprobante || 'Sin comprobante' }}
+              </strong>
+            </div>
+          </div>
+        </section>
+
+        <div class="summary-grid">
+          <article class="summary-card summary-products">
+            <span class="summary-label">
+              Productos registrados
+            </span>
+
+            <strong class="summary-value">
+              {{ cantidadProductos() }}
+            </strong>
+
+            <span class="summary-description">
+              Líneas de productos en la compra
+            </span>
+          </article>
+
+          <article class="summary-card summary-total">
+            <span class="summary-label">
+              Total de la compra
+            </span>
+
+            <strong class="summary-value">
+              {{ formatearMoneda(totalCompra()) }}
+            </strong>
+
+            <span class="summary-description">
+              Importe total registrado
+            </span>
+          </article>
+        </div>
+
+        @if (esBorrador()) {
+          <div class="information-box information-draft">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 11v5M12 8h.01"/>
+            </svg>
+
+            <div>
+              <strong>Compra en borrador</strong>
+
+              <p>
+                Los productos de esta compra todavía
+                no fueron incorporados al stock.
+              </p>
+            </div>
+          </div>
+        }
+
+        @if (esConfirmada()) {
+          <div class="information-box information-confirmed">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m8 12 3 3 5-6"/>
+            </svg>
+
+            <div>
+              <strong>Compra confirmada</strong>
+
+              <p>
+                Las entradas de stock correspondientes
+                a esta compra ya fueron registradas.
+              </p>
+            </div>
+          </div>
+        }
+
+        @if (esAnulada()) {
+          <div class="information-box information-cancelled">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 9 6 6M15 9l-6 6"/>
+            </svg>
+
+            <div>
+              <strong>Compra anulada</strong>
+
+              <p>
+                Esta compra fue anulada y sus productos
+                no fueron incorporados al stock.
+              </p>
+            </div>
+          </div>
+        }
+
+        <section class="products-panel">
+          <header class="products-header">
+            <div>
+              <h3>Productos de la compra</h3>
+
+              <p>
+                Detalle de la mercadería registrada.
+              </p>
+            </div>
+
+            <div class="products-header-actions">
+              <span class="products-count">
+                {{ cantidadProductos() }}
+                {{ cantidadProductos() === 1
+                  ? 'producto'
+                  : 'productos' }}
+              </span>
+
+              @if (esBorrador()) {
+                <button
+                  type="button"
+                  class="btn btn-primary btn-add-product"
+                  [disabled]="!puedeGestionarDetalles()"
+                  (click)="abrirFormularioAgregar()"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+
+                  Agregar producto
+                </button>
+              }
+            </div>
+          </header>
+
+          @if (datos.detalles.length === 0) {
+            <div class="empty-state">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+              </svg>
+
+              <h3>No hay productos registrados</h3>
+
+              <p>
+                Los productos agregados a la compra
+                aparecerán en este listado.
+              </p>
+            </div>
+          } @else {
+            <div class="table-container">
+              <table
+                class="products-table"
+                [class.products-table-editable]="esBorrador()"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Cantidad</th>
+                    <th scope="col">Precio unitario</th>
+                    <th scope="col">Subtotal</th>
+
+                    @if (esBorrador()) {
+                      <th
+                        scope="col"
+                        class="actions-header"
+                      >
+                        Acciones
+                      </th>
+                    }
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (
+                    detalle of datos.detalles;
+                    track detalle.id
+                  ) {
+                    <tr>
+                      <td>
+                        <div class="product-info">
+                          <strong class="product-name">
+                            {{ detalle.producto }}
+                          </strong>
+
+                          <span class="product-id">
+                            Producto #{{ detalle.productoId }}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td class="numeric-cell">
+                        {{ formatearCantidad(detalle.cantidad) }}
+                      </td>
+
+                      <td class="numeric-cell">
+                        {{ formatearMoneda(detalle.precioUnitario) }}
+                      </td>
+
+                      <td class="subtotal-cell">
+                        {{ formatearMoneda(detalle.subtotal) }}
+                      </td>
+
+                      @if (esBorrador()) {
+                        <td class="actions-cell">
+                          <div class="product-actions">
+  <button
+    type="button"
+    class="btn-action btn-edit"
+    [disabled]="!puedeGestionarDetalles()"
+    [attr.aria-label]="'Editar producto ' + detalle.producto"
+    title="Editar producto"
+    (click)="abrirFormularioEditar(detalle)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 20h9"/>
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4z"/>
+    </svg>
+
+    <span>Editar</span>
+  </button>
+
+  <button
+    type="button"
+    class="btn-action btn-delete"
+    [disabled]="!puedeGestionarDetalles()"
+    [attr.aria-label]="'Eliminar producto ' + detalle.producto"
+    title="Eliminar producto"
+    (click)="solicitarEliminarDetalle(detalle)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 6h18"/>
+      <path d="M8 6V3h8v3"/>
+      <path d="m5 6 1 15h12l1-15"/>
+      <path d="M10 10v7M14 10v7"/>
+    </svg>
+
+    <span>Eliminar</span>
+  </button>
+</div>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+
+                <tfoot>
+                  <tr>
+                    <td colspan="3">
+                      Total de la compra
+                    </td>
+
+                    <td class="total-cell">
+                      {{ formatearMoneda(totalCompra()) }}
+                    </td>
+
+                    @if (esBorrador()) {
+                      <td></td>
+                    }
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+  <footer class="detail-footer">
+  <button
+    type="button"
+    class="btn btn-secondary btn-close"
+    (click)="cerrarDetalle()"
+  >
+    Cerrar
+  </button>
+
+  @if (esBorrador()) {
+    <button
+      type="button"
+      class="btn btn-danger btn-cancel-purchase"
+      [disabled]="!puedeAnularCompra()"
+      (click)="solicitarAnulacionCompra()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m6 6 12 12"/>
+      </svg>
+
+      Anular compra
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-success btn-confirm-purchase"
+      [disabled]="!puedeConfirmarCompra()"
+      (click)="solicitarConfirmacionCompra()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m8 12 3 3 5-6"/>
+      </svg>
+
+      Confirmar compra
+    </button>
+  }
+</footer>
+  @if (esBorrador()) {
+    <button
+      type="button"
+      class="btn btn-success btn-confirm-purchase"
+      [disabled]="!puedeConfirmarCompra()"
+      (click)="solicitarConfirmacionCompra()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m8 12 3 3 5-6"/>
+      </svg>
+
+      Confirmar compra
+    </button>
+  }
+  </section>}

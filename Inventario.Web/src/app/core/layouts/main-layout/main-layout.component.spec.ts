@@ -178,15 +178,14 @@ describe('MainLayoutComponent', () => {
       )
     ).map(boton => boton.textContent?.trim());
 
-      expect(opciones).toEqual([
-      'Compras',
-      'Ventas',
-      'Caja',
-      'Reportes',
-      'Usuarios',
-      'Roles y permisos',
-      'Auditoría',
-    ]);
+    expect(opciones).toEqual([
+  'Ventas',
+  'Caja',
+  'Reportes',
+  'Usuarios',
+  'Roles y permisos',
+  'Auditoría',
+]);
   });
 
   it('debe mostrar todos los módulos cuando el usuario tiene todos los permisos', () => {
@@ -381,4 +380,115 @@ describe('MainLayoutComponent', () => {
 
     expect(router.navigate).toHaveBeenCalledTimes(1);
   });
+  it('debe mostrar Compras cuando el usuario tiene el permiso correspondiente', () => {
+  permisosMock.set([
+    Permisos.ComprasGestionar
+  ]);
+
+  fixture.detectChanges();
+
+  expect(component.puedeVerCompras()).toBe(true);
+  expect(obtenerOpcionesMenu()).toContain('Compras');
+});
+
+it('debe ocultar Compras cuando el usuario no tiene el permiso correspondiente', () => {
+  permisosMock.set([
+    Permisos.ProductosVer
+  ]);
+
+  fixture.detectChanges();
+
+  expect(component.puedeVerCompras()).toBe(false);
+  expect(obtenerOpcionesMenu()).not.toContain('Compras');
+});
+
+it('debe mostrar únicamente Dashboard y Compras con el permiso de compras', () => {
+  permisosMock.set([
+    Permisos.ComprasGestionar
+  ]);
+
+  fixture.detectChanges();
+
+  expect(obtenerOpcionesMenu()).toEqual([
+    'Dashboard',
+    'Compras'
+  ]);
+
+  expect(obtenerSeccionesMenu()).toEqual([
+    'PRINCIPAL',
+    'GESTIÓN COMERCIAL'
+  ]);
+});
+
+it('debe permitir la navegación hacia Compras', () => {
+  fixture.detectChanges();
+
+  const enlaces = fixture.debugElement
+    .queryAll(By.directive(RouterLink))
+    .map(elemento => ({
+      ruta: elemento.injector.get(RouterLink)
+        .urlTree?.toString(),
+      deshabilitado: elemento.nativeElement.disabled
+    }));
+
+  expect(enlaces).toContainEqual({
+    ruta: '/compras',
+    deshabilitado: false
+  });
+});
+
+it('debe mantener habilitado el botón Compras', () => {
+  fixture.detectChanges();
+
+  const elemento = fixture.nativeElement as HTMLElement;
+
+  const boton = Array.from(
+    elemento.querySelectorAll<HTMLButtonElement>(
+      '.navigation-item'
+    )
+  ).find(
+    boton => boton.textContent?.trim() === 'Compras'
+  );
+
+  expect(boton).toBeDefined();
+  expect(boton?.disabled).toBe(false);
+});
+
+it('debe actualizar la visibilidad de Compras cuando cambian los permisos', () => {
+  permisosMock.set([]);
+
+  fixture.detectChanges();
+
+  expect(obtenerOpcionesMenu()).not.toContain('Compras');
+
+  permisosMock.set([
+    Permisos.ComprasGestionar
+  ]);
+
+  fixture.detectChanges();
+
+  expect(obtenerOpcionesMenu()).toContain('Compras');
+
+  permisosMock.set([]);
+
+  fixture.detectChanges();
+
+  expect(obtenerOpcionesMenu()).not.toContain('Compras');
+});
+
+it('debe mostrar la sección Gestión Comercial con el permiso de compras', () => {
+  permisosMock.set([
+    Permisos.ComprasGestionar
+  ]);
+
+  fixture.detectChanges();
+
+  expect(component.puedeVerGestionComercial()).toBe(true);
+  expect(component.puedeVerFinanzas()).toBe(false);
+  expect(component.puedeVerSistema()).toBe(false);
+
+  expect(obtenerSeccionesMenu()).toContain(
+    'GESTIÓN COMERCIAL'
+  );
+});
 });

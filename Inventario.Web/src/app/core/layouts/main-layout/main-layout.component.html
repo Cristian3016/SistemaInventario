@@ -116,15 +116,21 @@
         }
 
         @if (puedeVerCompras()) {
-          <button type="button" class="navigation-item" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/>
-              <circle cx="6" cy="18" r="2"/>
-              <circle cx="18" cy="18" r="2"/>
-            </svg>
-            Compras
-          </button>
-        }
+  <button
+    type="button"
+    class="navigation-item"
+    routerLink="/compras"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/>
+      <circle cx="6" cy="18" r="2"/>
+      <circle cx="18" cy="18" r="2"/>
+    </svg>
+    Compras
+  </button>
+}
 
         @if (puedeVerVentas()) {
           <button type="button" class="navigation-item" disabled>

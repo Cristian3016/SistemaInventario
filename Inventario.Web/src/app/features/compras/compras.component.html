@@ -1,0 +1,482 @@
+<section class="compras-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <span class="page-eyebrow">Gestión comercial</span>
+
+      <h1>Compras</h1>
+
+      <p>
+        Administrá las compras realizadas a proveedores
+        y el ingreso de mercadería al inventario.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="actualizarListado()"
+        [disabled]="isLoading() || modalAbierto()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5"/>
+          <path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/>
+        </svg>
+
+        {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary btn-nueva-compra"
+        (click)="abrirFormulario()"
+        [disabled]="isLoading() || modalAbierto()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+
+        Nueva compra
+      </button>
+    </div>
+  </header>
+
+  <section
+    class="stats-grid"
+    aria-label="Resumen de compras"
+  >
+    <article class="stat-card stat-total">
+      <span class="stat-label">
+        Total de compras
+      </span>
+
+      <strong class="stat-value">
+        {{ totalCompras() }}
+      </strong>
+
+      <span class="stat-description">
+        Compras registradas
+      </span>
+    </article>
+
+    <article class="stat-card stat-draft">
+      <span class="stat-label">
+        En borrador
+      </span>
+
+      <strong class="stat-value">
+        {{ comprasBorrador() }}
+      </strong>
+
+      <span class="stat-description">
+        Pendientes de confirmación
+      </span>
+    </article>
+
+    <article class="stat-card stat-confirmed">
+      <span class="stat-label">
+        Confirmadas
+      </span>
+
+      <strong class="stat-value">
+        {{ comprasConfirmadas() }}
+      </strong>
+
+      <span class="stat-description">
+        Compras finalizadas
+      </span>
+    </article>
+
+    <article class="stat-card stat-cancelled">
+      <span class="stat-label">
+        Anuladas
+      </span>
+
+      <strong class="stat-value">
+        {{ comprasAnuladas() }}
+      </strong>
+
+      <span class="stat-description">
+        Operaciones anuladas
+      </span>
+    </article>
+  </section>
+
+  <section
+    class="financial-summary"
+    aria-label="Resumen de importes"
+  >
+    <div class="financial-icon">
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <rect x="3" y="5" width="18" height="14" rx="2"/>
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M7 12h.01M17 12h.01"/>
+      </svg>
+    </div>
+
+    <div class="financial-information">
+      <span>Importe total de compras confirmadas</span>
+
+      <strong>
+        {{ formatearMoneda(importeConfirmado()) }}
+      </strong>
+
+      <small>
+        No incluye compras en borrador ni anuladas
+      </small>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <div
+      class="alert alert-error"
+      role="alert"
+    >
+      <span>{{ errorMessage() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Cerrar mensaje de error"
+        (click)="cerrarMensajeError()"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div
+      class="alert alert-success"
+      role="status"
+    >
+      <span>{{ successMessage() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Cerrar mensaje de éxito"
+        (click)="cerrarMensajeExito()"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  <section class="compras-panel">
+    <header class="panel-header">
+      <div>
+        <h2>Listado de compras</h2>
+
+        <p>
+          Consultá el historial y el estado
+          de las compras registradas.
+        </p>
+      </div>
+
+      <span class="results-count">
+        {{ comprasFiltradas().length }}
+        {{ comprasFiltradas().length === 1
+          ? 'resultado'
+          : 'resultados' }}
+      </span>
+    </header>
+
+    <div class="filters-container">
+      <div class="filter-group search-group">
+        <label for="buscarCompra">
+          Buscar compra
+        </label>
+
+        <input
+          id="buscarCompra"
+          type="search"
+          class="form-control"
+          placeholder="Proveedor, comprobante o ID"
+          [ngModel]="busqueda()"
+          (ngModelChange)="actualizarBusqueda($event)"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="estadoCompra">
+          Estado
+        </label>
+
+        <select
+          id="estadoCompra"
+          class="form-control"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="cambiarFiltroEstado($event)"
+        >
+          <option value="todos">
+            Todos los estados
+          </option>
+
+          <option value="Borrador">
+            Borrador
+          </option>
+
+          <option value="Confirmada">
+            Confirmada
+          </option>
+
+          <option value="Anulada">
+            Anulada
+          </option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-clear"
+        (click)="limpiarFiltros()"
+        [disabled]="
+          !busqueda() &&
+          filtroEstado() === 'todos'
+        "
+      >
+        Limpiar filtros
+      </button>
+    </div>
+
+    @if (isLoading()) {
+      <div
+        class="loading-state"
+        role="status"
+      >
+        <div class="loading-spinner"></div>
+
+        <h3>Cargando compras</h3>
+
+        <p>
+          Obteniendo información del servidor...
+        </p>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="empty-state">
+        <h3>No se pudo cargar el listado</h3>
+
+        <p>
+          Intentá actualizar la información nuevamente.
+        </p>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="actualizarListado()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (comprasFiltradas().length === 0) {
+      <div class="empty-state">
+        <svg
+          class="empty-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M3 4h12v13H3zM15 8h4l3 4v5h-7"/>
+          <circle cx="7" cy="18" r="2"/>
+          <circle cx="18" cy="18" r="2"/>
+        </svg>
+
+        @if (compras().length === 0) {
+          <h3>No hay compras registradas</h3>
+
+          <p>
+            Las compras registradas aparecerán
+            en este listado.
+          </p>
+        } @else {
+          <h3>No se encontraron resultados</h3>
+
+          <p>
+            No hay compras que coincidan
+            con los filtros seleccionados.
+          </p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="limpiarFiltros()"
+          >
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="compras-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Proveedor</th>
+              <th scope="col">Comprobante</th>
+              <th scope="col">Fecha y hora</th>
+              <th scope="col">Productos</th>
+              <th scope="col">Total</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="acciones-header">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              compra of comprasFiltradas();
+              track compra.id
+            ) {
+              <tr>
+                <td class="compra-id">
+                  #{{ compra.id }}
+                </td>
+
+                <td>
+                  <div class="proveedor-info">
+                    <strong class="proveedor-name">
+                      {{ compra.proveedor }}
+                    </strong>
+
+                    <span class="proveedor-id">
+                      Proveedor #{{ compra.proveedorId }}
+                    </span>
+                  </div>
+                </td>
+
+                <td>
+                  {{
+                    compra.numeroComprobante ||
+                    'Sin comprobante'
+                  }}
+                </td>
+
+                <td class="fecha-cell">
+                  {{ formatearFecha(compra.fechaCompra) }}
+                </td>
+
+                <td>
+                  <span class="product-count">
+                    {{ compra.cantidadProductos }}
+                  </span>
+                </td>
+
+                <td class="total-cell">
+                  {{ formatearMoneda(compra.total) }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-draft]="
+                      compra.estado === 'Borrador'
+                    "
+                    [class.status-confirmed]="
+                      compra.estado === 'Confirmada'
+                    "
+                    [class.status-cancelled]="
+                      compra.estado === 'Anulada'
+                    "
+                  >
+                    <span class="status-dot"></span>
+
+                    {{ compra.estado }}
+                  </span>
+                </td>
+
+                <td class="acciones-cell">
+                  <button
+                    type="button"
+                    class="btn-action btn-detail"
+                    [disabled]="isLoading() || modalAbierto()"
+                    [attr.aria-label]="
+                      'Ver detalle de la compra ' + compra.id
+                    "
+                    title="Ver detalle de compra"
+                    (click)="abrirDetalle(compra)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+
+                    <span>Ver detalle</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        Mostrando
+        {{ comprasFiltradas().length }}
+        de
+        {{ totalCompras() }}
+        compras
+      </footer>
+    }
+  </section>
+
+  @if (mostrarFormulario()) {
+    <div class="modal-overlay">
+      <div
+        class="modal-container"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="compra-formulario-titulo"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="
+          $event.stopPropagation();
+          formularioCompra.cancelarFormulario()
+        "
+      >
+        <app-compra-formulario
+          #formularioCompra
+          (compraCreada)="onCompraCreada($event)"
+          (cancelar)="cerrarFormulario()"
+        ></app-compra-formulario>
+      </div>
+    </div>
+  }
+
+  @if (mostrarDetalle()) {
+    @if (compraSeleccionada(); as compra) {
+      <div class="modal-overlay">
+        <div
+          class="modal-container modal-detalle"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="compra-detalle-titulo"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (keydown.escape)="
+            $event.stopPropagation();
+            detalleCompra.cerrarDetalle()
+          "
+        >
+          <app-compra-detalle
+  #detalleCompra
+  [compraId]="compra.id"
+  (compraActualizada)="onCompraActualizada($event)"
+  (cerrar)="cerrarDetalle()"
+></app-compra-detalle>
+        </div>
+      </div>
+    }
+  }
+</section>

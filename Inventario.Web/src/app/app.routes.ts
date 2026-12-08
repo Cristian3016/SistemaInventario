@@ -94,8 +94,17 @@ export const routes: Routes = [
           import('./features/clientes/clientes.component')
             .then(m => m.ClientesComponent),
       },
+      {
+  path: 'compras',
+  canActivate: [
+    permissionGuard(Permisos.ComprasGestionar),
+  ],
+  loadComponent: () =>
+    import('./features/compras/compras.component')
+      .then(m => m.ComprasComponent),
+},
     ],
-  },
+},
   {
     path: '**',
     redirectTo: 'login',
