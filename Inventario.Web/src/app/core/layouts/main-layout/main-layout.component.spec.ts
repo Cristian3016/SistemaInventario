@@ -178,8 +178,7 @@ describe('MainLayoutComponent', () => {
       )
     ).map(boton => boton.textContent?.trim());
 
-    expect(opciones).toEqual([
-  'Ventas',
+expect(opciones).toEqual([
   'Caja',
   'Reportes',
   'Usuarios',

@@ -42,10 +42,10 @@
                   "maximumError": "1MB"
                 },
                 {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "16kB",
-                  "maximumError": "20kB"
-                }
+  "type": "anyComponentStyle",
+  "maximumWarning": "24kB",
+  "maximumError": "28kB"
+}
               ],
               "outputHashing": "all"
             },

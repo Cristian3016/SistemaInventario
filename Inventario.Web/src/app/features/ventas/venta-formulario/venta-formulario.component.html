@@ -1,0 +1,278 @@
+<section class="venta-formulario">
+  <header class="modal-header">
+    <div class="modal-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 3h3l3 12h11l3-8H6"/>
+        <circle cx="9" cy="20" r="1"/>
+        <circle cx="19" cy="20" r="1"/>
+      </svg>
+    </div>
+
+    <div class="modal-heading">
+      <span class="modal-eyebrow">
+        Gestión comercial
+      </span>
+
+      <h2 id="venta-formulario-titulo">
+        Nueva venta
+      </h2>
+
+      <p>
+        Completá los datos iniciales de la venta.
+      </p>
+    </div>
+  </header>
+
+  <form
+    class="formulario"
+    (ngSubmit)="guardarVenta()"
+    novalidate
+  >
+    <div class="modal-body">
+      @if (!puedeGestionarVentas()) {
+        <div class="alert alert-error" role="alert">
+          No tenés permisos para gestionar ventas.
+        </div>
+      }
+
+      @if (errorMessage()) {
+        <div class="alert alert-error" role="alert">
+          <span>{{ errorMessage() }}</span>
+
+          <button
+            type="button"
+            class="alert-close"
+            aria-label="Cerrar mensaje de error"
+            (click)="cerrarMensajeError()"
+          >
+            &times;
+          </button>
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <div class="loading-spinner"></div>
+
+          <strong>Cargando clientes</strong>
+
+          <span>
+            Obteniendo información del servidor...
+          </span>
+        </div>
+      } @else if (errorCarga()) {
+        <div class="loading-state">
+          <strong>No se pudieron cargar los clientes</strong>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cargarClientes()"
+          >
+            Reintentar
+          </button>
+        </div>
+      }
+
+      <fieldset
+        class="formulario-campos"
+        [disabled]="
+          isLoading() ||
+          isSaving() ||
+          errorCarga() ||
+          confirmarCancelacion() ||
+          !puedeGestionarVentas()
+        "
+      >
+        <div class="form-group">
+          <label for="clienteVentaFormulario">
+            Cliente
+            <span class="optional-label">Opcional</span>
+          </label>
+
+          <select
+            id="clienteVentaFormulario"
+            name="clienteId"
+            class="form-control"
+            [ngModel]="clienteId()"
+            (ngModelChange)="cambiarCliente($event)"
+            [attr.aria-invalid]="!clienteValido()"
+            aria-describedby="cliente-ayuda"
+            cdkFocusInitial
+          >
+            <option [ngValue]="null">
+              Consumidor final
+            </option>
+
+            @for (
+              cliente of clientes();
+              track cliente.id
+            ) {
+              <option [ngValue]="cliente.id">
+                {{ cliente.nombreRazonSocial }}
+                @if (cliente.numeroDocumento) {
+                  — {{ cliente.numeroDocumento }}
+                }
+              </option>
+            }
+          </select>
+
+          <small id="cliente-ayuda" class="field-help">
+            Seleccioná un cliente registrado o continuá
+            como consumidor final.
+          </small>
+
+          @if (!clienteValido()) {
+            <small class="field-error" role="alert">
+              Seleccioná un cliente válido.
+            </small>
+          }
+        </div>
+
+        @if (clienteSeleccionado(); as cliente) {
+          <div class="cliente-seleccionado">
+            <div class="cliente-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+              </svg>
+            </div>
+
+            <div class="cliente-information">
+              <strong>
+                {{ cliente.nombreRazonSocial }}
+              </strong>
+
+              <span>
+                Cliente #{{ cliente.id }}
+              </span>
+
+              <small>
+                Documento:
+                {{ cliente.numeroDocumento || 'Sin documento' }}
+              </small>
+            </div>
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="comprobanteVenta">
+            Número de comprobante
+            <span class="optional-label">Opcional</span>
+          </label>
+
+          <input
+            id="comprobanteVenta"
+            name="numeroComprobante"
+            type="text"
+            class="form-control"
+            placeholder="Ej.: V-0001"
+            maxlength="100"
+            autocomplete="off"
+            [ngModel]="numeroComprobante()"
+            (ngModelChange)="actualizarComprobante($event)"
+            [attr.aria-invalid]="!comprobanteValido()"
+            aria-describedby="comprobante-ayuda"
+          />
+
+          <div class="field-information">
+            <small id="comprobante-ayuda" class="field-help">
+              Identificación opcional de la operación.
+            </small>
+
+            <small class="character-counter">
+              {{ numeroComprobante().length }}/100
+            </small>
+          </div>
+
+          @if (!comprobanteValido()) {
+            <small class="field-error" role="alert">
+              El número de comprobante no puede superar
+              los 100 caracteres.
+            </small>
+          }
+        </div>
+      </fieldset>
+
+      <div class="information-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+
+        <div>
+          <strong>Estado inicial: Borrador</strong>
+
+          <p>
+            Después de crear la venta podrás agregar
+            productos, confirmar la operación y registrar
+            los cobros correspondientes.
+          </p>
+        </div>
+      </div>
+
+      @if (confirmarCancelacion()) {
+        <section
+          class="confirmation-box"
+          aria-labelledby="descartar-titulo"
+          role="alert"
+          tabindex="-1"
+        >
+          <strong id="descartar-titulo">
+            ¿Descartar los cambios?
+          </strong>
+
+          <p>
+            Los datos ingresados no se guardarán.
+          </p>
+
+          <div class="confirmation-actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="continuarEditando()"
+            >
+              Continuar editando
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-danger"
+              (click)="descartarCambios()"
+            >
+              Descartar cambios
+            </button>
+          </div>
+        </section>
+      }
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving() || confirmarCancelacion()"
+        (click)="cancelarFormulario()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!puedeGuardar()"
+      >
+        @if (isSaving()) {
+          <span class="button-spinner"></span>
+          Guardando...
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 12 4 4L19 6"/>
+          </svg>
+
+          Crear venta
+        }
+      </button>
+    </footer>
+  </form>
+</section>

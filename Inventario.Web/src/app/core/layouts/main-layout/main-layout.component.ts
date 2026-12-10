@@ -65,9 +65,8 @@ export class MainLayoutComponent {
   );
 
   readonly puedeVerVentas = computed(() =>
-    this.authService.hasPermission(Permisos.VentasVer) ||
-    this.authService.hasPermission(Permisos.VentasGestionar)
-  );
+  this.authService.hasPermission(Permisos.VentasVer)
+);
 
   readonly puedeVerProveedores = computed(() =>
     this.authService.hasPermission(Permisos.ProveedoresGestionar)

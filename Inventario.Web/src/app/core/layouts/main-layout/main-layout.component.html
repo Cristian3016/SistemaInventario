@@ -133,15 +133,21 @@
 }
 
         @if (puedeVerVentas()) {
-          <button type="button" class="navigation-item" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2 3h3l3 12h11l3-8H6"/>
-              <circle cx="9" cy="20" r="1"/>
-              <circle cx="19" cy="20" r="1"/>
-            </svg>
-            Ventas
-          </button>
-        }
+  <button
+    type="button"
+    class="navigation-item"
+    routerLink="/ventas"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 3h3l3 12h11l3-8H6"/>
+      <circle cx="9" cy="20" r="1"/>
+      <circle cx="19" cy="20" r="1"/>
+    </svg>
+    Ventas
+  </button>
+}
 
         @if (puedeVerProveedores()) {
           <button

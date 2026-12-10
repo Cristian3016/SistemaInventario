@@ -1,0 +1,593 @@
+<section
+  class="cobros-section"
+  aria-labelledby="cobros-titulo"
+>
+  <header class="section-header">
+    <div>
+      <h3 id="cobros-titulo">
+        Cobros de la venta
+      </h3>
+
+      <p>
+        Consultá los pagos registrados y el saldo pendiente.
+      </p>
+    </div>
+
+    @if (puedeVerVentas()) {
+      <button
+        type="button"
+        class="btn btn-secondary btn-actualizar-cobros"
+        [disabled]="
+          isLoading() ||
+          isSaving() ||
+          mostrarFormulario()
+        "
+        (click)="cargarCobros()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5"/>
+          <path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/>
+        </svg>
+
+        Actualizar
+      </button>
+    }
+  </header>
+
+  @if (!puedeVerVentas()) {
+    <div class="alert alert-error" role="alert">
+      No tenés permisos para consultar ventas.
+    </div>
+  } @else {
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          &times;
+        </button>
+      </div>
+    }
+
+    @if (successMessage()) {
+      <div class="alert alert-success" role="status">
+        <span>{{ successMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de éxito"
+          (click)="cerrarMensajeExito()"
+        >
+          &times;
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status">
+        <span class="loading-spinner"></span>
+        Cargando información de cobros...
+      </div>
+    } @else if (errorCarga()) {
+      <div class="empty-state">
+        <h4>No se pudieron cargar los cobros</h4>
+
+        <p>
+          Intentá consultar nuevamente la información.
+        </p>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="cargarCobros()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (resumen(); as resumenActual) {
+      <div class="payment-status">
+        <span>Estado de pago</span>
+
+        <span
+          class="status-badge"
+          [class.status-neutral]="estadoPago() === 'Sin confirmar'"
+          [class.status-pending]="estadoPago() === 'Pendiente'"
+          [class.status-partial]="estadoPago() === 'Pago parcial'"
+          [class.status-paid]="estadoPago() === 'Pagada'"
+          [class.status-cancelled]="estadoPago() === 'No corresponde'"
+        >
+          <span class="status-dot"></span>
+          {{ estadoPago() }}
+        </span>
+      </div>
+
+      <div class="payment-summary">
+        <article class="summary-card summary-total">
+          <span>Total de la venta</span>
+
+          <strong>
+            {{ formatearMoneda(totalVenta()) }}
+          </strong>
+        </article>
+
+        <article class="summary-card summary-paid">
+          <span>Total cobrado</span>
+
+          <strong>
+            {{ formatearMoneda(totalPagado()) }}
+          </strong>
+        </article>
+
+        <article class="summary-card summary-pending">
+          <span>Saldo pendiente</span>
+
+          <strong>
+            {{ formatearMoneda(saldoPendiente()) }}
+          </strong>
+        </article>
+      </div>
+
+      @if (resumenActual.estadoVenta === 'Confirmada') {
+        <div class="payment-progress">
+          <div class="progress-heading">
+            <span>Progreso del cobro</span>
+
+            <strong>
+              {{ porcentajeCobrado() | number:'1.0-1' }} %
+            </strong>
+          </div>
+
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-label="Porcentaje cobrado"
+            [attr.aria-valuenow]="porcentajeCobrado()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <div
+              class="progress-fill"
+              [style.width.%]="porcentajeCobrado()"
+            ></div>
+          </div>
+        </div>
+      }
+
+      @if (estadoPago() === 'Pagada') {
+        <div class="information-box information-success">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m8 12 3 3 5-6"/>
+          </svg>
+
+          <div>
+            <strong>Venta completamente pagada</strong>
+
+            <p>
+              No existen importes pendientes de cobro.
+            </p>
+          </div>
+        </div>
+      } @else if (estadoPago() === 'Sin confirmar') {
+        <div class="information-box information-neutral">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 8h.01"/>
+          </svg>
+
+          <div>
+            <strong>Venta pendiente de confirmación</strong>
+
+            <p>
+              Confirmá la venta antes de registrar cobros.
+            </p>
+          </div>
+        </div>
+      } @else if (estadoPago() === 'No corresponde') {
+        <div class="information-box information-neutral">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m9 9 6 6M15 9l-6 6"/>
+          </svg>
+
+          <div>
+            <strong>Venta anulada</strong>
+
+            <p>
+              Esta venta no admite registros de cobros.
+            </p>
+          </div>
+        </div>
+      }
+
+      <header class="history-header">
+        <div>
+          <h4>Historial de cobros</h4>
+
+          <p>
+            {{ cantidadPagos() }}
+            {{
+              cantidadPagos() === 1
+                ? 'cobro registrado'
+                : 'cobros registrados'
+            }}
+          </p>
+        </div>
+
+        @if (
+          puedeRegistrarCobros() &&
+          resumenActual.estadoVenta === 'Confirmada' &&
+          saldoPendiente() > 0
+        ) {
+          <button
+            type="button"
+            class="btn btn-primary btn-registrar-cobro"
+            [disabled]="!puedeAbrirFormulario()"
+            (click)="abrirFormulario()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+
+            Registrar cobro
+          </button>
+        }
+      </header>
+
+      @if (mostrarFormulario()) {
+        <section
+          class="payment-form-panel"
+          aria-labelledby="registrar-cobro-titulo"
+        >
+          <header class="payment-form-header">
+            <h4 id="registrar-cobro-titulo">
+              Registrar cobro
+            </h4>
+
+            <p>
+              Seleccioná el método de pago e ingresá
+              el importe recibido.
+            </p>
+          </header>
+
+          @if (errorFormulario()) {
+            <div class="alert alert-error" role="alert">
+              {{ errorFormulario() }}
+            </div>
+          }
+
+          @if (isLoadingMetodos()) {
+            <div class="loading-state" role="status">
+              <span class="loading-spinner"></span>
+              Cargando métodos de pago...
+            </div>
+
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cerrarFormulario()"
+              >
+                Cancelar
+              </button>
+            </div>
+          } @else if (errorMetodos()) {
+            <div class="alert alert-error" role="alert">
+              {{ errorMetodos() }}
+            </div>
+
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cerrarFormulario()"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cargarMetodosPago()"
+              >
+                Reintentar
+              </button>
+            </div>
+          } @else if (metodosPago().length === 0) {
+            <div class="empty-state">
+              <h4>No hay métodos de pago disponibles</h4>
+
+              <p>
+                No existen métodos de pago activos.
+              </p>
+
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cerrarFormulario()"
+              >
+                Cancelar
+              </button>
+            </div>
+          } @else {
+            <form
+              class="payment-form"
+              (ngSubmit)="registrarCobro()"
+              novalidate
+            >
+              <div class="form-group">
+                <label for="metodoPagoVenta">
+                  Método de pago
+                  <span class="required-mark">*</span>
+                </label>
+
+                <select
+                  id="metodoPagoVenta"
+                  name="metodoPagoVenta"
+                  class="form-control"
+                  [ngModel]="metodoPagoId()"
+                  (ngModelChange)="seleccionarMetodoPago($event)"
+                  [disabled]="isSaving()"
+                  required
+                >
+                  <option [ngValue]="null">
+                    Seleccioná un método de pago
+                  </option>
+
+                  @for (
+                    metodo of metodosPago();
+                    track metodo.id
+                  ) {
+                    <option [ngValue]="metodo.id">
+                      {{ metodo.nombre }}
+                    </option>
+                  }
+                </select>
+
+                @if (metodoSeleccionado(); as metodo) {
+                  <small class="field-hint">
+                    {{
+                      metodo.esEfectivo
+                        ? 'El cobro corresponde a efectivo.'
+                        : 'El cobro corresponde a un medio electrónico u otro método.'
+                    }}
+                  </small>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="montoCobroVenta">
+                  Importe a cobrar
+                  <span class="required-mark">*</span>
+                </label>
+
+                <div class="amount-input-group">
+                  <input
+                    id="montoCobroVenta"
+                    name="montoCobroVenta"
+                    type="number"
+                    class="form-control"
+                    min="0.01"
+                    step="0.01"
+                    [max]="saldoPendiente()"
+                    [ngModel]="monto()"
+                    (ngModelChange)="actualizarMonto($event)"
+                    [disabled]="isSaving()"
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    [disabled]="isSaving()"
+                    (click)="utilizarSaldoPendiente()"
+                  >
+                    Cobrar saldo total
+                  </button>
+                </div>
+
+                <small class="field-hint">
+                  Máximo disponible:
+                  {{ formatearMoneda(saldoPendiente()) }}
+                </small>
+
+                @if (
+                  monto() !== null &&
+                  monto()! > saldoPendiente()
+                ) {
+                  <small class="field-error">
+                    El importe supera el saldo pendiente.
+                  </small>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="referenciaCobroVenta">
+                  Referencia de operación
+                </label>
+
+                <input
+                  id="referenciaCobroVenta"
+                  name="referenciaCobroVenta"
+                  type="text"
+                  class="form-control"
+                  placeholder="Número de operación o referencia"
+                  maxlength="150"
+                  autocomplete="off"
+                  [ngModel]="referenciaOperacion()"
+                  (ngModelChange)="actualizarReferencia($event)"
+                  [disabled]="isSaving()"
+                />
+
+                <div class="field-footer">
+                  <small class="field-hint">
+                    Opcional
+                  </small>
+
+                  <small class="field-hint">
+                    {{ referenciaOperacion().length }}/150
+                  </small>
+                </div>
+              </div>
+
+              <div class="payment-preview">
+                <div>
+                  <span>Importe del cobro</span>
+
+                  <strong>
+                    {{ formatearMoneda(monto() ?? 0) }}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Saldo después del cobro</span>
+
+                  <strong>
+                    {{ formatearMoneda(saldoPosterior()) }}
+                  </strong>
+                </div>
+              </div>
+
+              <div class="information-box information-warning">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3 2 21h20L12 3Z"/>
+                  <path d="M12 9v5M12 17h.01"/>
+                </svg>
+
+                <div>
+                  <strong>Caja abierta requerida</strong>
+
+                  <p>
+                    Para registrar el cobro debe existir
+                    una caja abierta.
+                  </p>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-cancelar-cobro"
+                  [disabled]="isSaving()"
+                  (click)="cerrarFormulario()"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-guardar-cobro"
+                  [disabled]="!puedeGuardarCobro()"
+                >
+                  @if (isSaving()) {
+                    <span class="button-spinner"></span>
+                    Registrando...
+                  } @else {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"/>
+                    </svg>
+
+                    Confirmar cobro
+                  }
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      }
+
+      @if (pagos().length === 0) {
+        <div class="empty-state">
+          <svg
+            class="empty-icon"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M7 12h.01M17 12h.01"/>
+          </svg>
+
+          <h4>No hay cobros registrados</h4>
+
+          <p>
+            Todavía no se han registrado pagos para esta venta.
+          </p>
+        </div>
+      } @else {
+        <div class="table-container">
+          <table class="payments-table">
+            <thead>
+              <tr>
+                <th scope="col">Cobro</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col">Método</th>
+                <th scope="col">Caja</th>
+                <th scope="col">Referencia</th>
+                <th scope="col">Importe</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (pago of pagos(); track pago.id) {
+                <tr>
+                  <td class="payment-id">
+                    #{{ pago.id }}
+                  </td>
+
+                  <td class="date-cell">
+                    {{ formatearFecha(pago.fechaPago) }}
+                  </td>
+
+                  <td>
+                    <div class="payment-method">
+                      <strong>{{ pago.metodoPago }}</strong>
+
+                      <small>
+                        {{
+                          pago.esEfectivo
+                            ? 'Efectivo'
+                            : 'No efectivo'
+                        }}
+                      </small>
+                    </div>
+                  </td>
+
+                  <td>
+                    #{{ pago.cajaId }}
+                  </td>
+
+                  <td>
+                    {{ pago.referenciaOperacion || 'Sin referencia' }}
+                  </td>
+
+                  <td class="amount-cell">
+                    {{ formatearMoneda(pago.monto) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+
+            <tfoot>
+              <tr>
+                <td colspan="5">
+                  Total cobrado
+                </td>
+
+                <td class="amount-cell">
+                  {{ formatearMoneda(totalPagado()) }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    }
+  }
+</section>

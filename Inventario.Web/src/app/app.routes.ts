@@ -95,16 +95,25 @@ export const routes: Routes = [
             .then(m => m.ClientesComponent),
       },
       {
-  path: 'compras',
-  canActivate: [
-    permissionGuard(Permisos.ComprasGestionar),
-  ],
-  loadComponent: () =>
-    import('./features/compras/compras.component')
-      .then(m => m.ComprasComponent),
-},
+        path: 'compras',
+        canActivate: [
+          permissionGuard(Permisos.ComprasGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/compras/compras.component')
+            .then(m => m.ComprasComponent),
+      },
+      {
+        path: 'ventas',
+        canActivate: [
+          permissionGuard(Permisos.VentasVer),
+        ],
+        loadComponent: () =>
+          import('./features/ventas/ventas.component')
+            .then(m => m.VentasComponent),
+      },
     ],
-},
+  },
   {
     path: '**',
     redirectTo: 'login',
