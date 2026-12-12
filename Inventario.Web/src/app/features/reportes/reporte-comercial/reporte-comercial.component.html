@@ -1,0 +1,359 @@
+<div
+  class="commercial-report"
+  [class.purchase-report]="!esReporteVentas()"
+>
+  @if (!puedeVerReportes()) {
+    <div class="alert alert-warning" role="alert">
+      No tenés permisos para consultar este reporte.
+    </div>
+  } @else {
+    <section class="filter-panel">
+      <div class="panel-heading">
+        <h3>Período del reporte</h3>
+        <p>
+          Seleccioná el rango de fechas que deseás consultar.
+        </p>
+      </div>
+
+      <form
+        class="period-form"
+        (ngSubmit)="consultarReporte()"
+        novalidate
+      >
+        <div class="form-field">
+          <label for="reporte-desde">Desde</label>
+
+          <input
+            id="reporte-desde"
+            name="desde"
+            type="date"
+            [ngModel]="desde()"
+            (ngModelChange)="actualizarDesde($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="reporte-hasta">Hasta</label>
+
+          <input
+            id="reporte-hasta"
+            name="hasta"
+            type="date"
+            [ngModel]="hasta()"
+            (ngModelChange)="actualizarHasta($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="filter-actions">
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="isLoading()"
+            (click)="restablecerPeriodo()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+
+            Restablecer
+          </button>
+
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="isLoading()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-4-4"/>
+            </svg>
+
+            {{ isLoading() ? 'Consultando...' : 'Consultar' }}
+          </button>
+        </div>
+      </form>
+
+      <p class="filter-hint">
+        Período máximo de 366 días. Ambas fechas se incluyen
+        en la consulta. Fechas y agrupación diaria en UTC.
+      </p>
+
+      @if (errorValidacion()) {
+        <div class="validation-error" role="alert">
+          {{ errorValidacion() }}
+        </div>
+      }
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          ×
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-panel" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Generando reporte...
+      </div>
+    } @else if (resultado(); as datos) {
+      @if (periodoConsultado(); as periodo) {
+        <div class="period-information">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M16 3v4M8 3v4M3 10h18"/>
+          </svg>
+
+          <span>
+            Período consultado:
+            <strong>
+              {{ formatearFecha(periodo.desde) }}
+              al
+              {{ formatearFecha(periodo.hasta) }}
+            </strong>
+          </span>
+        </div>
+      }
+
+      @if (filtrosModificados()) {
+        <div class="alert alert-warning" role="status">
+          Los filtros fueron modificados. Presioná Consultar
+          para actualizar los resultados.
+        </div>
+      }
+
+      <div class="stats-grid">
+        <article class="stat-card stat-operations">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2"/>
+              <path d="M8 8h8M8 12h8M8 16h5"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>
+              Cantidad de {{ nombreOperaciones() }}
+            </span>
+
+            <strong>
+              {{ formatearNumero(cantidadOperaciones()) }}
+            </strong>
+          </div>
+        </article>
+
+        <article class="stat-card stat-total">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="6" width="18" height="12" rx="2"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M6 12h1M17 12h1"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Total de {{ nombreOperaciones() }}</span>
+
+            <strong>
+              {{ formatearMoneda(importeTotal()) }}
+            </strong>
+          </div>
+        </article>
+
+        <article class="stat-card stat-average">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3v18h18"/>
+              <path d="m7 15 4-4 4 2 5-6"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Promedio por operación</span>
+
+            <strong>
+              {{ formatearMoneda(importePromedio()) }}
+            </strong>
+          </div>
+        </article>
+      </div>
+
+      <section class="data-panel">
+        <div class="panel-heading data-heading">
+          <div>
+            <h3>
+              Evolución diaria de {{ nombreOperaciones() }}
+            </h3>
+
+            <p>
+              Importes de operaciones confirmadas por día.
+            </p>
+          </div>
+
+          <span class="data-badge">
+            {{ cantidadDias() }}
+            {{ cantidadDias() === 1 ? 'día' : 'días' }}
+            con actividad
+          </span>
+        </div>
+
+        @if (hayMovimientos()) {
+          <div
+            class="chart-container"
+            aria-label="Gráfico de importes diarios"
+          >
+            @for (
+              movimiento of movimientosGrafico();
+              track movimiento.fecha
+            ) {
+              <div class="chart-row">
+                <span class="chart-date">
+                  {{ formatearFecha(movimiento.fecha) }}
+                </span>
+
+                <div
+                  class="chart-track"
+                  aria-hidden="true"
+                >
+                  <div
+                    class="chart-bar"
+                    [style.width.%]="movimiento.porcentaje"
+                  ></div>
+                </div>
+
+                <strong class="chart-value">
+                  {{ formatearMoneda(movimiento.total) }}
+                </strong>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3v18h18M8 17v-3M13 17V9M18 17v-6"/>
+            </svg>
+
+            <h4>No hay movimientos registrados</h4>
+
+            <p>
+              No se encontraron {{ nombreOperaciones() }}
+              confirmadas durante el período seleccionado.
+            </p>
+          </div>
+        }
+      </section>
+
+      <section class="data-panel">
+        <div class="panel-heading data-heading">
+          <div>
+            <h3>Detalle diario</h3>
+
+            <p>
+              Cantidades e importes correspondientes
+              al período consultado.
+            </p>
+          </div>
+
+          <span class="data-badge">
+            {{ cantidadDias() }}
+            {{ cantidadDias() === 1 ? 'registro' : 'registros' }}
+          </span>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col" class="align-right">
+                  Operaciones
+                </th>
+                <th scope="col" class="align-right">
+                  Importe total
+                </th>
+                <th scope="col" class="align-right">
+                  Promedio
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (
+                movimiento of movimientos();
+                track movimiento.fecha
+              ) {
+                <tr>
+                  <td>
+                    {{ formatearFecha(movimiento.fecha) }}
+                  </td>
+
+                  <td class="align-right">
+                    {{ formatearNumero(movimiento.cantidad) }}
+                  </td>
+
+                  <td class="align-right amount">
+                    {{ formatearMoneda(movimiento.total) }}
+                  </td>
+
+                  <td class="align-right">
+                    {{
+                      formatearMoneda(
+                        movimiento.cantidad > 0
+                          ? movimiento.total / movimiento.cantidad
+                          : 0
+                      )
+                    }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="empty-table">
+                    No hay registros para mostrar.
+                  </td>
+                </tr>
+              }
+            </tbody>
+
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+
+                <td class="align-right">
+                  {{ formatearNumero(cantidadOperaciones()) }}
+                </td>
+
+                <td class="align-right amount">
+                  {{ formatearMoneda(importeTotal()) }}
+                </td>
+
+                <td class="align-right">
+                  {{ formatearMoneda(importePromedio()) }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    } @else if (!errorMessage()) {
+      <div class="empty-state">
+        <h4>Consultá un período</h4>
+
+        <p>
+          Seleccioná las fechas para generar el reporte.
+        </p>
+      </div>
+    }
+  }
+</div>

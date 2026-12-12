@@ -1,0 +1,266 @@
+<div class="payments-report">
+  @if (!puedeVerReportes()) {
+    <div class="alert alert-warning" role="alert">
+      No tenés permisos para consultar este reporte.
+    </div>
+  } @else {
+    <section class="filter-panel">
+      <h3>Período del reporte</h3>
+
+      <p>Consultá los cobros registrados por método de pago.</p>
+
+      <form
+        class="period-form"
+        (ngSubmit)="consultarReporte()"
+        novalidate
+      >
+        <div class="form-field">
+          <label for="cobros-desde">Desde</label>
+          <input
+            id="cobros-desde"
+            name="desde"
+            type="date"
+            [ngModel]="desde()"
+            (ngModelChange)="actualizarDesde($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="cobros-hasta">Hasta</label>
+          <input
+            id="cobros-hasta"
+            name="hasta"
+            type="date"
+            [ngModel]="hasta()"
+            (ngModelChange)="actualizarHasta($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="filter-actions">
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="isLoading()"
+            (click)="restablecerPeriodo()"
+          >
+            Restablecer
+          </button>
+
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="isLoading()"
+          >
+            {{ isLoading() ? 'Consultando...' : 'Consultar' }}
+          </button>
+        </div>
+      </form>
+
+      <p class="filter-hint">
+        Período máximo de 366 días. Ambas fechas incluidas.
+        Fechas en UTC.
+      </p>
+
+      @if (errorValidacion()) {
+        <div class="alert alert-error" role="alert">
+          {{ errorValidacion() }}
+        </div>
+      }
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          ×
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-panel" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Generando reporte de cobros...
+      </div>
+    } @else if (resultado()) {
+      @if (periodoConsultado(); as periodo) {
+        <div class="period-information">
+          Período consultado:
+          <strong>
+            {{ formatearFecha(periodo.desde) }}
+            al
+            {{ formatearFecha(periodo.hasta) }}
+          </strong>
+        </div>
+      }
+
+      @if (filtrosModificados()) {
+        <div class="alert alert-warning" role="status">
+          Los filtros fueron modificados. Presioná Consultar
+          para actualizar los resultados.
+        </div>
+      }
+
+      <div class="stats-grid">
+        <article class="stat-card stat-total">
+          <span>Total cobrado</span>
+          <strong>{{ formatearMoneda(totalCobrado()) }}</strong>
+          <small>Todos los métodos de pago</small>
+        </article>
+
+        <article class="stat-card stat-payments">
+          <span>Cobros registrados</span>
+          <strong>{{ formatearNumero(cantidadPagos()) }}</strong>
+          <small>Operaciones de cobro</small>
+        </article>
+
+        <article class="stat-card stat-cash">
+          <span>Cobros en efectivo</span>
+          <strong>{{ formatearMoneda(totalEfectivo()) }}</strong>
+          <small>
+            {{ formatearPorcentaje(porcentajeEfectivo()) }} del total
+          </small>
+        </article>
+
+        <article class="stat-card stat-electronic">
+          <span>Cobros electrónicos</span>
+          <strong>{{ formatearMoneda(totalElectronico()) }}</strong>
+          <small>
+            {{ formatearPorcentaje(porcentajeElectronico()) }} del total
+          </small>
+        </article>
+      </div>
+
+      <section class="data-panel">
+        <div class="data-heading">
+          <h3>Distribución de cobros</h3>
+          <p>Participación de cada método en el importe total.</p>
+        </div>
+
+        @if (metodosPago().length > 0) {
+          <div class="chart-container">
+            @for (metodo of metodosPago(); track metodo.metodoPagoId) {
+              <div class="chart-item">
+                <div class="chart-label">
+                  <strong>{{ metodo.metodoPago }}</strong>
+                  <span>
+                    {{ formatearMoneda(metodo.total) }}
+                  </span>
+                </div>
+
+                <div class="chart-progress">
+                  <div class="chart-track" aria-hidden="true">
+                    <div
+                      class="chart-bar"
+                      [class.cash-bar]="metodo.esEfectivo"
+                      [style.width.%]="normalizarPorcentaje(metodo.porcentaje)"
+                    ></div>
+                  </div>
+
+                  <strong>
+                    {{ formatearPorcentaje(metodo.porcentaje) }}
+                  </strong>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <h4>No hay cobros registrados</h4>
+            <p>No se encontraron cobros durante el período seleccionado.</p>
+          </div>
+        }
+      </section>
+
+      <section class="data-panel">
+        <div class="data-heading">
+          <h3>Detalle por método de pago</h3>
+          <p>Importes, operaciones y participación porcentual.</p>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Método de pago</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="align-right">Cobros</th>
+                <th scope="col" class="align-right">Importe</th>
+                <th scope="col" class="align-right">Participación</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (metodo of metodosPago(); track metodo.metodoPagoId) {
+                <tr>
+                  <td class="method-name">
+                    {{ metodo.metodoPago }}
+                  </td>
+
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-cash]="metodo.esEfectivo"
+                      [class.status-electronic]="!metodo.esEfectivo"
+                    >
+                      {{ metodo.esEfectivo ? 'Efectivo' : 'Electrónico' }}
+                    </span>
+                  </td>
+
+                  <td class="align-right">
+                    {{ formatearNumero(metodo.cantidadPagos) }}
+                  </td>
+
+                  <td class="align-right amount">
+                    {{ formatearMoneda(metodo.total) }}
+                  </td>
+
+                  <td class="align-right">
+                    {{ formatearPorcentaje(metodo.porcentaje) }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty-table">
+                    No hay registros para mostrar.
+                  </td>
+                </tr>
+              }
+            </tbody>
+
+            <tfoot>
+              <tr>
+                <th colspan="2" scope="row">Total cobrado</th>
+
+                <td class="align-right">
+                  {{ formatearNumero(cantidadPagos()) }}
+                </td>
+
+                <td class="align-right amount">
+                  {{ formatearMoneda(totalCobrado()) }}
+                </td>
+
+                <td class="align-right">
+                  {{ formatearPorcentaje(totalCobrado() > 0 ? 100 : 0) }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    } @else if (!errorMessage()) {
+      <div class="empty-state">
+        <h4>Consultá un período</h4>
+        <p>Seleccioná las fechas para generar el reporte.</p>
+      </div>
+    }
+  }
+</div>

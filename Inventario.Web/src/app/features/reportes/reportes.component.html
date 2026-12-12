@@ -1,0 +1,174 @@
+<div class="reportes-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <span class="page-category">FINANZAS</span>
+
+      <h2>Reportes</h2>
+
+      <p>
+        Consultá y analizá la información comercial,
+        financiera y de inventario del negocio.
+      </p>
+    </div>
+  </header>
+
+  @if (!puedeVerReportes()) {
+    <div class="feedback-error" role="alert">
+      No tenés permisos para consultar reportes.
+    </div>
+  } @else {
+    <div class="reportes-layout">
+      <aside class="report-navigation">
+        <div class="navigation-header">
+          <div>
+            <h3>Reportes disponibles</h3>
+            <p>Seleccioná un reporte para consultar.</p>
+          </div>
+
+          <span class="count-badge">
+            {{ totalReportes() }}
+          </span>
+        </div>
+
+        <nav aria-label="Tipos de reportes">
+          @for (grupo of gruposReportes(); track grupo.categoria) {
+            <div class="report-group">
+              <span class="group-label">
+                {{ grupo.categoria }}
+              </span>
+
+              @for (reporte of grupo.reportes; track reporte.id) {
+                <button
+                  type="button"
+                  class="report-option"
+                  [class.active]="reporteSeleccionado() === reporte.id"
+                  [attr.aria-pressed]="reporteSeleccionado() === reporte.id"
+                  (click)="seleccionarReporte(reporte.id)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    @switch (reporte.id) {
+                      @case ('resumen') {
+                        <rect x="3" y="3" width="7" height="7" rx="1"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1"/>
+                      }
+
+                      @case ('ventas') {
+                        <path d="M3 3v18h18M7 15l5-5 4 3 5-7"/>
+                        <path d="M16 6h5v5"/>
+                      }
+
+                      @case ('compras') {
+                        <path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/>
+                        <circle cx="6" cy="18" r="2"/>
+                        <circle cx="18" cy="18" r="2"/>
+                      }
+
+                      @case ('productos-mas-vendidos') {
+                        <path d="M8 21h8M12 17v4M7 3h10v8a5 5 0 0 1-10 0z"/>
+                        <path d="M7 5H3v3a4 4 0 0 0 4 4M17 5h4v3a4 4 0 0 1-4 4"/>
+                      }
+
+                      @case ('stock-bajo') {
+                        <path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+                        <path d="M12 9v4M12 17h.01"/>
+                      }
+
+                      @case ('valorizacion-inventario') {
+                        <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                        <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+                      }
+
+                      @case ('cobros-por-metodo') {
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <path d="M3 10h18M7 15h4"/>
+                      }
+
+                      @case ('cajas') {
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <path d="M21 10h-6a2 2 0 0 0 0 4h6M16 12h.01"/>
+                      }
+                    }
+                  </svg>
+
+                  <span>{{ reporte.nombre }}</span>
+
+                  <svg
+                    class="option-arrow"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 6 6 6-6 6"/>
+                  </svg>
+                </button>
+              }
+            </div>
+          }
+        </nav>
+      </aside>
+
+      <section
+        class="report-content"
+        aria-labelledby="report-title"
+      >
+        <header class="report-header">
+          <div>
+            <span class="report-category">
+              {{ reporteActual().categoria }}
+            </span>
+
+            <h3 id="report-title">
+              {{ reporteActual().nombre }}
+            </h3>
+
+            <p>{{ reporteActual().descripcion }}</p>
+          </div>
+
+          <span class="report-type-badge">
+            {{
+              reporteActual().requierePeriodo
+                ? 'Por período'
+                : 'Estado actual'
+            }}
+          </span>
+        </header>
+
+@switch (reporteSeleccionado())
+{
+  @case ('resumen') {
+    <app-reporte-resumen></app-reporte-resumen>
+  }
+
+@case ('ventas') {
+  <app-reporte-comercial
+    tipo="ventas"
+  ></app-reporte-comercial>
+}
+
+@case ('compras') {
+  <app-reporte-comercial
+    tipo="compras"
+  ></app-reporte-comercial>
+  }
+@case ('productos-mas-vendidos') {
+  <app-reporte-productos-vendidos>
+  </app-reporte-productos-vendidos>
+}
+@case ('stock-bajo') {
+  <app-reporte-stock-bajo></app-reporte-stock-bajo>
+}
+@case ('valorizacion-inventario') {
+  <app-reporte-valorizacion></app-reporte-valorizacion>
+}
+@case ('cobros-por-metodo') {
+  <app-reporte-cobros></app-reporte-cobros>
+}
+@case ('cajas') {
+  <app-reporte-cajas></app-reporte-cajas>
+}
+}
+      </section>
+    </div>
+  }
+</div>

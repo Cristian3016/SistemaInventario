@@ -1,0 +1,400 @@
+<div class="cash-report">
+  @if (!puedeVerReportes()) {
+    <div class="alert alert-warning" role="alert">
+      No tenés permisos para consultar este reporte.
+    </div>
+  } @else {
+    <section class="filter-panel">
+      <h3>Período del reporte</h3>
+
+      <p>
+        Consultá las operaciones y los resultados de los arqueos de caja.
+      </p>
+
+      <form
+        class="period-form"
+        (ngSubmit)="consultarReporte()"
+        novalidate
+      >
+        <div class="form-field">
+          <label for="cajas-desde">Desde</label>
+
+          <input
+            id="cajas-desde"
+            name="desde"
+            type="date"
+            [ngModel]="desde()"
+            (ngModelChange)="actualizarDesde($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="cajas-hasta">Hasta</label>
+
+          <input
+            id="cajas-hasta"
+            name="hasta"
+            type="date"
+            [ngModel]="hasta()"
+            (ngModelChange)="actualizarHasta($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="filter-actions">
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="isLoading()"
+            (click)="restablecerPeriodo()"
+          >
+            Restablecer
+          </button>
+
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="isLoading()"
+          >
+            {{ isLoading() ? 'Consultando...' : 'Consultar' }}
+          </button>
+        </div>
+      </form>
+
+      <p class="filter-hint">
+        Período máximo de 366 días. Ambas fechas incluidas.
+        El filtro utiliza la fecha de apertura en UTC.
+      </p>
+
+      <div class="information-note">
+        Los importes corresponden a todas las operaciones de las cajas
+        abiertas durante el período seleccionado, no únicamente a los
+        movimientos realizados dentro de esas fechas.
+      </div>
+
+      @if (errorValidacion()) {
+        <div class="alert alert-error validation-error" role="alert">
+          {{ errorValidacion() }}
+        </div>
+      }
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          ×
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-panel" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Generando reporte de cajas...
+      </div>
+    } @else if (resultado()) {
+      @if (periodoConsultado(); as periodo) {
+        <div class="period-information">
+          Período consultado:
+
+          <strong>
+            {{ formatearFechaPeriodo(periodo.desde) }}
+            al
+            {{ formatearFechaPeriodo(periodo.hasta) }}
+          </strong>
+        </div>
+      }
+
+      @if (filtrosModificados()) {
+        <div class="alert alert-warning" role="status">
+          Los filtros fueron modificados. Presioná Consultar
+          para actualizar los resultados.
+        </div>
+      }
+
+      <div class="stats-grid">
+        <article class="stat-card stat-total">
+          <span>Total de cajas</span>
+          <strong>{{ formatearNumero(cantidadCajas()) }}</strong>
+          <small>Cajas del período</small>
+        </article>
+
+        <article class="stat-card stat-open">
+          <span>Cajas abiertas</span>
+          <strong>{{ formatearNumero(cajasAbiertas()) }}</strong>
+          <small>Pendientes de cierre</small>
+        </article>
+
+        <article class="stat-card stat-closed">
+          <span>Cajas cerradas</span>
+          <strong>{{ formatearNumero(cajasCerradas()) }}</strong>
+          <small>Cajas finalizadas</small>
+        </article>
+
+        <article class="stat-card stat-collections">
+          <span>Total cobrado</span>
+          <strong>{{ formatearMoneda(totalCobros()) }}</strong>
+          <small>Efectivo y electrónico</small>
+        </article>
+
+        <article class="stat-card stat-incomes">
+          <span>Ingresos adicionales</span>
+          <strong>{{ formatearMoneda(totalIngresos()) }}</strong>
+          <small>Movimientos de efectivo</small>
+        </article>
+
+        <article class="stat-card stat-expenses">
+          <span>Egresos de efectivo</span>
+          <strong>{{ formatearMoneda(totalEgresos()) }}</strong>
+          <small>Salidas registradas</small>
+        </article>
+      </div>
+
+      <div class="distribution-grid">
+        <section class="data-panel">
+          <div class="data-heading">
+            <h3>Distribución de cobros</h3>
+            <p>Composición del total cobrado.</p>
+          </div>
+
+          <div class="distribution-content">
+            <div class="distribution-item">
+              <div class="distribution-label">
+                <span>Efectivo</span>
+                <strong>{{ formatearMoneda(totalEfectivo()) }}</strong>
+              </div>
+
+              <div class="chart-track" aria-hidden="true">
+                <div
+                  class="chart-bar cash-bar"
+                  [style.width.%]="porcentajeEfectivo()"
+                ></div>
+              </div>
+
+              <small>
+                {{ formatearPorcentaje(porcentajeEfectivo()) }} del total
+              </small>
+            </div>
+
+            <div class="distribution-item">
+              <div class="distribution-label">
+                <span>Electrónico</span>
+                <strong>{{ formatearMoneda(totalElectronico()) }}</strong>
+              </div>
+
+              <div class="chart-track" aria-hidden="true">
+                <div
+                  class="chart-bar electronic-bar"
+                  [style.width.%]="porcentajeElectronico()"
+                ></div>
+              </div>
+
+              <small>
+                {{ formatearPorcentaje(porcentajeElectronico()) }} del total
+              </small>
+            </div>
+          </div>
+        </section>
+
+        <section class="data-panel">
+          <div class="data-heading">
+            <h3>Resultados de arqueos</h3>
+            <p>Resultados registrados en las cajas cerradas.</p>
+          </div>
+
+          <div class="audit-content">
+            <div class="audit-row">
+              <span class="legend-dot balanced-dot"></span>
+              <span>Cajas cuadradas</span>
+              <strong class="balanced-value">
+                {{ formatearNumero(cajasCuadradas()) }}
+              </strong>
+            </div>
+
+            <div class="audit-row">
+              <span class="legend-dot surplus-dot"></span>
+              <span>Cajas con sobrante</span>
+              <strong class="surplus-value">
+                {{ formatearNumero(cajasConSobrante()) }}
+              </strong>
+            </div>
+
+            <div class="audit-row">
+              <span class="legend-dot shortage-dot"></span>
+              <span>Cajas con faltante</span>
+              <strong class="shortage-value">
+                {{ formatearNumero(cajasConFaltante()) }}
+              </strong>
+            </div>
+
+            <div class="audit-total">
+              <span>Diferencia total neta</span>
+
+              <strong
+                [class.balanced-value]="diferenciaTotal() === 0"
+                [class.surplus-value]="diferenciaTotal() > 0"
+                [class.shortage-value]="diferenciaTotal() < 0"
+              >
+                {{ formatearMoneda(diferenciaTotal()) }}
+              </strong>
+            </div>
+
+            <small class="audit-note">
+              Una diferencia neta de cero no implica necesariamente
+              que todas las cajas estén cuadradas.
+            </small>
+          </div>
+        </section>
+      </div>
+
+      <section class="data-panel">
+        <div class="data-heading">
+          <h3>Detalle de cajas</h3>
+          <p>Información de aperturas, cierres, cobros y arqueos.</p>
+        </div>
+
+        <div class="table-toolbar">
+          <span class="data-badge">
+            {{ cajasFiltradas().length }} de
+            {{ cantidadCajas() }} cajas
+          </span>
+
+          <div class="state-filter">
+            <label for="cajas-estado">Estado</label>
+
+            <select
+              id="cajas-estado"
+              [ngModel]="filtroEstado()"
+              (ngModelChange)="cambiarFiltroEstado($event)"
+            >
+              <option value="todos">Todos los estados</option>
+              <option value="Abierta">Abiertas</option>
+              <option value="Cerrada">Cerradas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Caja</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Apertura</th>
+                <th scope="col">Cierre</th>
+                <th scope="col">Monto inicial</th>
+                <th scope="col">Cobros totales</th>
+                <th scope="col">Efectivo</th>
+                <th scope="col">Electrónico</th>
+                <th scope="col">Ingresos</th>
+                <th scope="col">Egresos</th>
+                <th scope="col">Monto esperado</th>
+                <th scope="col">Monto real</th>
+                <th scope="col">Diferencia</th>
+                <th scope="col">Arqueo</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (caja of cajasFiltradas(); track caja.cajaId) {
+                <tr>
+                  <td class="cash-id">#{{ caja.cajaId }}</td>
+
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-open]="caja.estado === 'Abierta'"
+                      [class.status-closed]="caja.estado === 'Cerrada'"
+                    >
+                      {{ caja.estado }}
+                    </span>
+                  </td>
+
+                  <td>{{ formatearFecha(caja.fechaApertura) }}</td>
+                  <td>{{ formatearFecha(caja.fechaCierre) }}</td>
+
+                  <td class="amount">
+                    {{ formatearMoneda(caja.montoInicial) }}
+                  </td>
+
+                  <td class="amount">
+                    {{ formatearMoneda(caja.totalCobros) }}
+                  </td>
+
+                  <td class="amount">
+                    {{ formatearMoneda(caja.cobrosEfectivo) }}
+                  </td>
+
+                  <td class="amount">
+                    {{ formatearMoneda(caja.cobrosElectronicos) }}
+                  </td>
+
+                  <td class="amount balanced-value">
+                    {{ formatearMoneda(caja.totalIngresos) }}
+                  </td>
+
+                  <td class="amount shortage-value">
+                    {{ formatearMoneda(caja.totalEgresos) }}
+                  </td>
+
+                  <td class="amount">
+                    {{ formatearMoneda(caja.montoEsperado) }}
+                  </td>
+
+                  <td class="amount">
+                    {{ formatearMoneda(caja.montoReal) }}
+                  </td>
+
+                  <td
+                    class="amount difference"
+                    [class.balanced-value]="caja.diferencia === 0"
+                    [class.surplus-value]="caja.diferencia !== null && caja.diferencia > 0"
+                    [class.shortage-value]="caja.diferencia !== null && caja.diferencia < 0"
+                  >
+                    {{ formatearMoneda(caja.diferencia) }}
+                  </td>
+
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-balanced]="caja.resultadoArqueo === 'Caja cuadrada'"
+                      [class.status-surplus]="caja.resultadoArqueo === 'Sobrante'"
+                      [class.status-shortage]="caja.resultadoArqueo === 'Faltante'"
+                      [class.status-pending]="caja.resultadoArqueo === 'Pendiente' || caja.resultadoArqueo === 'Sin datos'"
+                    >
+                      {{ caja.resultadoArqueo }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="14" class="empty-table">
+                    No hay cajas para mostrar.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-note">
+          Las fechas de apertura y cierre se muestran en horario argentino.
+          El filtro por estado afecta únicamente a la tabla.
+          Los indicadores representan el período completo.
+        </div>
+      </section>
+    } @else if (!errorMessage()) {
+      <div class="empty-state">
+        Seleccioná las fechas para generar el reporte.
+      </div>
+    }
+  }
+</div>

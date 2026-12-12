@@ -1,0 +1,391 @@
+<div class="stock-report">
+  @if (!puedeVerReportes()) {
+    <div class="alert alert-warning" role="alert">
+      No tenés permisos para consultar este reporte.
+    </div>
+  } @else {
+    <section class="filter-panel">
+      <div class="filter-heading">
+        <div class="panel-heading">
+          <h3>Estado del inventario</h3>
+
+          <p>
+            Consultá los productos que alcanzaron
+            o se encuentran por debajo del stock mínimo.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="button button-secondary"
+          [disabled]="isLoading()"
+          (click)="actualizarReporte()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 7v5h-5M4 17v-5h5"/>
+            <path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/>
+          </svg>
+
+          {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+        </button>
+      </div>
+
+      <p class="filter-hint">
+        El reporte incluye únicamente productos activos
+        y refleja el estado actual del inventario.
+      </p>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          ×
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-panel" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Consultando estado del inventario...
+      </div>
+    } @else if (resultado()) {
+      <div class="stats-grid">
+        <article class="stat-card stat-total">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+              <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Total de productos afectados</span>
+
+            <strong>
+              {{ formatearCantidad(totalRegistros()) }}
+            </strong>
+
+            <small>Todos los registros</small>
+          </div>
+        </article>
+
+        <article class="stat-card stat-empty">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 9 6 6M15 9l-6 6"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Productos sin stock</span>
+
+            <strong>
+              {{ formatearCantidad(productosSinStock()) }}
+            </strong>
+
+            <small>En esta página</small>
+          </div>
+        </article>
+
+        <article class="stat-card stat-low">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 10 18H2L12 3Z"/>
+              <path d="M12 9v5M12 17h.01"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Productos con stock bajo</span>
+
+            <strong>
+              {{ formatearCantidad(productosStockBajo()) }}
+            </strong>
+
+            <small>En esta página</small>
+          </div>
+        </article>
+      </div>
+
+      @if (!hayProductos()) {
+        <div class="alert alert-success" role="status">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m8 12 3 3 5-6"/>
+          </svg>
+
+          No se encontraron productos activos con stock
+          bajo o agotado.
+        </div>
+      }
+
+      <section class="data-panel">
+        <div class="data-heading">
+          <div class="panel-heading">
+            <h3>Productos que requieren atención</h3>
+
+            <p>
+              Controlá las existencias y planificá
+              la reposición de mercadería.
+            </p>
+          </div>
+
+          <span class="data-badge">
+            {{ formatearCantidad(totalRegistros()) }}
+            registros
+          </span>
+        </div>
+
+        <div class="table-toolbar">
+          <span class="toolbar-information">
+            Ordenados según prioridad de reposición.
+          </span>
+
+          <div class="page-size">
+            <label for="stock-tamano-pagina">
+              Registros por página
+            </label>
+
+            <select
+              id="stock-tamano-pagina"
+              [ngModel]="tamanoPagina()"
+              (ngModelChange)="cambiarTamanoPagina($event)"
+              [disabled]="isLoading()"
+            >
+              @for (
+                opcion of opcionesTamanoPagina;
+                track opcion
+              ) {
+                <option [ngValue]="opcion">
+                  {{ opcion }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col">SKU</th>
+
+                <th scope="col" class="align-right">
+                  Stock actual
+                </th>
+
+                <th scope="col" class="align-right">
+                  Stock mínimo
+                </th>
+
+                <th scope="col" class="align-right">
+                  Cantidad faltante
+                </th>
+
+                <th scope="col">Nivel de stock</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (
+                producto of productos();
+                track producto.productoId
+              ) {
+                <tr>
+                  <td>
+                    <div class="product-information">
+                      <strong>{{ producto.nombre }}</strong>
+
+                      <small>
+                        Producto #{{ producto.productoId }}
+                      </small>
+                    </div>
+                  </td>
+
+                  <td class="sku">
+                    {{ producto.codigoSku || 'Sin SKU' }}
+                  </td>
+
+                  <td
+                    class="align-right stock-value"
+                    [class.stock-critical]="producto.estado === 'Sin stock'"
+                  >
+                    {{ formatearCantidad(producto.stock) }}
+                  </td>
+
+                  <td class="align-right">
+                    {{
+                      formatearCantidad(
+                        producto.stockMinimo
+                      )
+                    }}
+                  </td>
+
+                  <td class="align-right shortage-value">
+                    {{
+                      formatearCantidad(
+                        producto.cantidadFaltante
+                      )
+                    }}
+                  </td>
+
+                  <td>
+                    <div class="stock-level">
+                      <div
+                        class="stock-track"
+                        role="progressbar"
+                        aria-label="Stock respecto al mínimo"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        [attr.aria-valuenow]="calcularPorcentajeStock(
+                          producto.stock,
+                          producto.stockMinimo
+                        )"
+                      >
+                        <div
+                          class="stock-bar"
+                          [class.critical-bar]="producto.estado === 'Sin stock'"
+                          [style.width.%]="calcularPorcentajeStock(
+                            producto.stock,
+                            producto.stockMinimo
+                          )"
+                        ></div>
+                      </div>
+
+                      <small>
+                        {{
+                          calcularPorcentajeStock(
+                            producto.stock,
+                            producto.stockMinimo
+                          ) | number: '1.0-1'
+                        }} %
+                      </small>
+                    </div>
+                  </td>
+
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-empty]="producto.estado === 'Sin stock'"
+                      [class.status-low]="producto.estado === 'Stock bajo'"
+                    >
+                      <span class="status-dot"></span>
+                      {{ producto.estado }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty-table">
+                    <div class="empty-state">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="m8 12 3 3 5-6"/>
+                      </svg>
+
+                      <h4>Inventario al día</h4>
+
+                      <p>
+                        No hay productos que requieran
+                        reposición según el stock mínimo.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span class="pagination-information">
+            Mostrando
+            {{ formatearCantidad(registroInicial()) }}
+            -
+            {{ formatearCantidad(registroFinal()) }}
+            de
+            {{ formatearCantidad(totalRegistros()) }}
+            registros
+          </span>
+
+          <nav
+            class="pagination-controls"
+            aria-label="Paginación del reporte"
+          >
+            <button
+              type="button"
+              class="page-button"
+              aria-label="Primera página"
+              [disabled]="!tienePaginaAnterior()"
+              (click)="primeraPagina()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m11 6-6 6 6 6M19 6l-6 6 6 6"/>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="page-button"
+              aria-label="Página anterior"
+              [disabled]="!tienePaginaAnterior()"
+              (click)="paginaAnterior()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 6-6 6 6 6"/>
+              </svg>
+            </button>
+
+            <span class="page-indicator">
+              Página {{ totalPaginas() > 0 ? paginaActual() : 0 }}
+              de {{ totalPaginas() }}
+            </span>
+
+            <button
+              type="button"
+              class="page-button"
+              aria-label="Página siguiente"
+              [disabled]="!tienePaginaSiguiente()"
+              (click)="paginaSiguiente()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6"/>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="page-button"
+              aria-label="Última página"
+              [disabled]="!tienePaginaSiguiente()"
+              (click)="ultimaPagina()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 6 6 6-6 6M13 6l6 6-6 6"/>
+              </svg>
+            </button>
+          </nav>
+        </div>
+      </section>
+    } @else if (!errorMessage()) {
+      <div class="empty-state">
+        <h4>Consultá el inventario</h4>
+
+        <p>
+          Presioná Actualizar para generar el reporte.
+        </p>
+      </div>
+    }
+  }
+</div>

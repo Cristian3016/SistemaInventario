@@ -203,13 +203,19 @@
 }
 
         @if (puedeVerReportes()) {
-          <button type="button" class="navigation-item" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8"/>
-            </svg>
-            Reportes
-          </button>
-        }
+  <button
+    type="button"
+    class="navigation-item"
+    routerLink="/reportes"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8"/>
+    </svg>
+    Reportes
+  </button>
+}
       }
 
       @if (puedeVerSistema()) {
