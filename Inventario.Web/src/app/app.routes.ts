@@ -112,6 +112,15 @@ export const routes: Routes = [
           import('./features/ventas/ventas.component')
             .then(m => m.VentasComponent),
       },
+      {
+  path: 'caja',
+  canActivate: [
+    permissionGuard(Permisos.CajaGestionar),
+  ],
+  loadComponent: () =>
+    import('./features/caja/caja.component')
+      .then(m => m.CajaComponent),
+},
     ],
   },
   {

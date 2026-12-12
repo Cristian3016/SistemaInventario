@@ -1,0 +1,504 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detalle-caja-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <div class="modal-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <path d="M21 10h-6a2 2 0 0 0 0 4h6"/>
+          <path d="M16 12h.01"/>
+        </svg>
+      </div>
+
+      <div class="modal-heading">
+        <div class="title-row">
+          <h2 id="detalle-caja-titulo">
+            Detalle de caja #{{ cajaId() }}
+          </h2>
+
+          @if (caja(); as cajaActual) {
+            <span
+              class="badge"
+              [class.badge-open]="esAbierta()"
+              [class.badge-closed]="esCerrada()"
+            >
+              {{ cajaActual.estado }}
+            </span>
+          }
+        </div>
+
+        <p>
+          Consultá el resumen financiero y los movimientos de caja.
+        </p>
+      </div>
+    </header>
+
+    <div class="modal-body">
+      @if (!puedeGestionarCaja()) {
+        <div class="feedback feedback-error" role="alert">
+          No tenés permisos para consultar caja.
+        </div>
+      } @else {
+        @if (errorMessage()) {
+          <div class="feedback feedback-error" role="alert">
+            <span>{{ errorMessage() }}</span>
+
+            <button
+              type="button"
+              class="feedback-close"
+              aria-label="Cerrar mensaje de error"
+              (click)="cerrarMensajeError()"
+            >
+              ×
+            </button>
+          </div>
+        }
+
+        @if (isLoading()) {
+          <div class="loading-state" role="status">
+            <span class="spinner"></span>
+            Cargando detalle de caja...
+          </div>
+        } @else if (!errorCarga()) {
+          @if (caja(); as cajaActual) {
+            @if (resumen(); as resumenActual) {
+              <section class="detail-section">
+                <div class="section-header">
+                  <div>
+                    <h3>Información general</h3>
+                    <p>Datos de apertura y cierre de caja.</p>
+                  </div>
+                </div>
+
+                <div class="information-grid">
+                  <div class="information-item">
+                    <span>Número de caja</span>
+                    <strong>#{{ cajaActual.id }}</strong>
+                  </div>
+
+                  <div class="information-item">
+                    <span>Estado</span>
+                    <strong>{{ cajaActual.estado }}</strong>
+                  </div>
+
+                  <div class="information-item">
+                    <span>Fecha de apertura</span>
+                    <strong>
+                      {{ formatearFecha(cajaActual.fechaApertura) }}
+                    </strong>
+                  </div>
+
+                  <div class="information-item">
+                    <span>Fecha de cierre</span>
+                    <strong>
+                      {{
+                        cajaActual.fechaCierre
+                          ? formatearFecha(cajaActual.fechaCierre)
+                          : 'Pendiente'
+                      }}
+                    </strong>
+                  </div>
+
+                  <div class="information-item observation-item">
+                    <span>Observaciones</span>
+                    <strong>
+                      {{ cajaActual.observaciones || 'Sin observaciones' }}
+                    </strong>
+                  </div>
+                </div>
+              </section>
+
+              <section class="stats-grid">
+                <article class="stat-card stat-blue">
+                  <span>Monto inicial</span>
+                  <strong>
+                    {{ formatearMoneda(resumenActual.montoInicial) }}
+                  </strong>
+                </article>
+
+                <article class="stat-card stat-green">
+                  <span>Total cobrado</span>
+                  <strong>
+                    {{ formatearMoneda(resumenActual.totalCobros) }}
+                  </strong>
+                </article>
+
+                <article class="stat-card stat-teal">
+                  <span>Ingresos adicionales</span>
+                  <strong>
+                    {{ formatearMoneda(resumenActual.totalIngresos) }}
+                  </strong>
+                </article>
+
+                <article class="stat-card stat-red">
+                  <span>Egresos de efectivo</span>
+                  <strong>
+                    {{ formatearMoneda(resumenActual.totalEgresos) }}
+                  </strong>
+                </article>
+              </section>
+
+              <div class="summary-grid">
+                <section class="detail-section">
+                  <div class="section-header">
+                    <div>
+                      <h3>Resumen de efectivo</h3>
+                      <p>Importes que componen el saldo de caja.</p>
+                    </div>
+                  </div>
+
+                  <div class="summary-body">
+                    <div class="summary-row">
+                      <span>Monto inicial</span>
+                      <strong>
+                        {{ formatearMoneda(resumenActual.montoInicial) }}
+                      </strong>
+                    </div>
+
+                    <div class="summary-row">
+                      <span>Cobros en efectivo</span>
+                      <strong class="text-positive">
+                        + {{ formatearMoneda(resumenActual.cobrosEfectivo) }}
+                      </strong>
+                    </div>
+
+                    <div class="summary-row">
+                      <span>Ingresos adicionales</span>
+                      <strong class="text-positive">
+                        + {{ formatearMoneda(resumenActual.totalIngresos) }}
+                      </strong>
+                    </div>
+
+                    <div class="summary-row">
+                      <span>Egresos de efectivo</span>
+                      <strong class="text-negative">
+                        − {{ formatearMoneda(resumenActual.totalEgresos) }}
+                      </strong>
+                    </div>
+
+                    <div class="summary-total">
+                      <span>
+                        {{ esAbierta() ? 'Efectivo disponible' : 'Monto esperado al cierre' }}
+                      </span>
+
+                      <strong>
+                        {{
+                          formatearMoneda(
+                            esAbierta()
+                              ? resumenActual.efectivoDisponible
+                              : resumenActual.montoEsperado
+                          )
+                        }}
+                      </strong>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="detail-section">
+                  <div class="section-header">
+                    <div>
+                      <h3>Cobros por método de pago</h3>
+                      <p>Distribución de los cobros de ventas.</p>
+                    </div>
+                  </div>
+
+                  <div class="summary-body">
+                    @for (
+                      metodo of cobrosPorMetodo();
+                      track metodo.metodoPagoId
+                    ) {
+                      <div class="summary-row">
+                        <div class="payment-description">
+                          <span>{{ metodo.metodoPago }}</span>
+
+                          <small>
+                            {{ metodo.cantidadPagos }}
+                            {{ metodo.cantidadPagos === 1 ? 'cobro' : 'cobros' }}
+                          </small>
+                        </div>
+
+                        <strong>
+                          {{ formatearMoneda(metodo.total) }}
+                        </strong>
+                      </div>
+                    } @empty {
+                      <div class="empty-state">
+                        No hay cobros registrados.
+                      </div>
+                    }
+
+                    <div class="summary-row">
+                      <span>Total electrónico</span>
+                      <strong>
+                        {{ formatearMoneda(resumenActual.cobrosElectronicos) }}
+                      </strong>
+                    </div>
+
+                    <div class="summary-total summary-total-blue">
+                      <span>Total cobrado</span>
+                      <strong>
+                        {{ formatearMoneda(resumenActual.totalCobros) }}
+                      </strong>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              @if (esCerrada()) {
+                <section class="detail-section audit-section">
+                  <div class="section-header">
+                    <div>
+                      <h3>Resultado del arqueo</h3>
+                      <p>Comparación del efectivo esperado y contabilizado.</p>
+                    </div>
+
+                    <span
+                      class="badge"
+                      [class.badge-balanced]="resultadoArqueo() === 'Caja cuadrada'"
+                      [class.badge-surplus]="resultadoArqueo() === 'Sobrante'"
+                      [class.badge-deficit]="resultadoArqueo() === 'Faltante'"
+                      [class.badge-closed]="resultadoArqueo() === 'Pendiente'"
+                    >
+                      {{ resultadoArqueo() }}
+                    </span>
+                  </div>
+
+                  <div class="audit-grid">
+                    <article class="audit-card stat-blue">
+                      <span>Monto esperado</span>
+                      <strong>
+                        {{ formatearMoneda(resumenActual.montoEsperado) }}
+                      </strong>
+                    </article>
+
+                    <article class="audit-card stat-green">
+                      <span>Monto real</span>
+                      <strong>
+                        {{ formatearMoneda(resumenActual.montoReal) }}
+                      </strong>
+                    </article>
+
+                    <article
+                      class="audit-card"
+                      [class.stat-green]="resumenActual.diferencia === 0"
+                      [class.stat-blue]="
+                        resumenActual.diferencia !== null &&
+                        resumenActual.diferencia > 0
+                      "
+                      [class.stat-red]="
+                        resumenActual.diferencia !== null &&
+                        resumenActual.diferencia < 0
+                      "
+                    >
+                      <span>Diferencia</span>
+                      <strong>
+                        {{ formatearMoneda(resumenActual.diferencia) }}
+                      </strong>
+                    </article>
+                  </div>
+                </section>
+              }
+
+              <section class="detail-section movements-section">
+                <div class="section-header">
+                  <div>
+                    <h3>Movimientos de caja</h3>
+                    <p>Historial de ingresos y egresos de efectivo.</p>
+                  </div>
+
+                  <span class="count-badge">
+                    {{ totalMovimientos() }}
+                    {{ totalMovimientos() === 1 ? 'movimiento' : 'movimientos' }}
+                  </span>
+                </div>
+
+                <div class="movement-stats">
+                  <div>
+                    <span>Ingresos registrados</span>
+                    <strong class="text-positive">
+                      {{ cantidadIngresos() }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Egresos registrados</span>
+                    <strong class="text-negative">
+                      {{ cantidadEgresos() }}
+                    </strong>
+                  </div>
+                </div>
+
+                <div class="filters">
+                  <div class="search-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7"/>
+                      <path d="m16 16 5 5"/>
+                    </svg>
+
+                    <input
+                      type="search"
+                      aria-label="Buscar movimientos"
+                      placeholder="Buscar por ID, concepto u observación..."
+                      [ngModel]="busqueda()"
+                      (ngModelChange)="actualizarBusqueda($event)"
+                    />
+                  </div>
+
+                  <select
+                    aria-label="Filtrar movimientos por tipo"
+                    [ngModel]="filtroMovimiento()"
+                    (ngModelChange)="cambiarFiltroMovimiento($event)"
+                  >
+                    <option [ngValue]="'todos'">
+                      Todos los movimientos
+                    </option>
+
+                    <option [ngValue]="tiposMovimiento.Ingreso">
+                      Ingresos
+                    </option>
+
+                    <option [ngValue]="tiposMovimiento.Egreso">
+                      Egresos
+                    </option>
+                  </select>
+
+                  @if (hayFiltrosActivos()) {
+                    <button
+                      type="button"
+                      class="button button-secondary"
+                      (click)="limpiarFiltros()"
+                    >
+                      Limpiar filtros
+                    </button>
+                  }
+                </div>
+
+                @if (movimientosFiltrados().length > 0) {
+                  <div
+                    class="table-container"
+                    role="region"
+                    aria-label="Historial de movimientos"
+                    tabindex="0"
+                  >
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">ID</th>
+                          <th scope="col">Fecha y hora</th>
+                          <th scope="col">Tipo</th>
+                          <th scope="col">Concepto</th>
+                          <th scope="col">Observación</th>
+                          <th scope="col" class="amount">Importe</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        @for (
+                          movimiento of movimientosFiltrados();
+                          track movimiento.id
+                        ) {
+                          <tr>
+                            <td>#{{ movimiento.id }}</td>
+
+                            <td>
+                              {{ formatearFecha(movimiento.fechaMovimiento) }}
+                            </td>
+
+                            <td>
+                              <span
+                                class="badge"
+                                [class.badge-open]="
+                                  movimiento.tipo === tiposMovimiento.Ingreso
+                                "
+                                [class.badge-deficit]="
+                                  movimiento.tipo === tiposMovimiento.Egreso
+                                "
+                              >
+                                {{ movimiento.tipoMovimiento }}
+                              </span>
+                            </td>
+
+                            <td class="concept-cell">
+                              {{ movimiento.concepto }}
+                            </td>
+
+                            <td class="observation-cell">
+                              {{ movimiento.observacion || 'Sin observación' }}
+                            </td>
+
+                            <td
+                              class="amount"
+                              [class.text-positive]="
+                                movimiento.tipo === tiposMovimiento.Ingreso
+                              "
+                              [class.text-negative]="
+                                movimiento.tipo === tiposMovimiento.Egreso
+                              "
+                            >
+                              {{
+                                movimiento.tipo === tiposMovimiento.Ingreso
+                                  ? '+'
+                                  : '−'
+                              }}
+                              {{ formatearMoneda(movimiento.monto) }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="table-footer">
+                    Mostrando {{ movimientosFiltrados().length }}
+                    de {{ totalMovimientos() }} movimientos
+                  </div>
+                } @else {
+                  <div class="empty-state movements-empty">
+                    @if (hayFiltrosActivos()) {
+                      <strong>No se encontraron movimientos</strong>
+                      <p>Probá modificando los filtros de búsqueda.</p>
+                    } @else {
+                      <strong>No hay movimientos registrados</strong>
+                      <p>Los ingresos y egresos aparecerán en este historial.</p>
+                    }
+                  </div>
+                }
+              </section>
+            }
+          }
+        }
+      }
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="button button-secondary"
+        [disabled]="isLoading() || !puedeGestionarCaja()"
+        (click)="cargarDetalle()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5"/>
+          <path d="M6 7a8 8 0 0 1 13-1l1 6M4 12l1 6a8 8 0 0 0 13-1"/>
+        </svg>
+
+        Actualizar
+      </button>
+
+      <button
+        type="button"
+        class="button button-secondary"
+        cdkFocusInitial
+        (click)="cerrarDetalle()"
+      >
+        Cerrar
+      </button>
+    </footer>
+  </section>
+</div>

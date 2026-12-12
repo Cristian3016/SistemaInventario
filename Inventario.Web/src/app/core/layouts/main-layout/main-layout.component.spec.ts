@@ -179,7 +179,6 @@ describe('MainLayoutComponent', () => {
     ).map(boton => boton.textContent?.trim());
 
 expect(opciones).toEqual([
-  'Caja',
   'Reportes',
   'Usuarios',
   'Roles y permisos',
