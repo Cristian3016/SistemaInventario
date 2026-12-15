@@ -4,10 +4,31 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
-import { Rol } from '../../models/rol.model';
+import {
+  ActualizarRolRequest,
+  AsignarPermisoRespuesta,
+  CrearRolRequest,
+  EstadoRolRespuesta,
+  Rol,
+  RolPermisoRespuesta,
+  RolPermisos,
+  RolRespuesta,
+} from '../../models/rol.model';
 import { RolService } from './rol.service';
+
+interface CasoServicio {
+  nombre: string;
+  ejecutar: (service: RolService) => Observable<unknown>;
+  metodo: string;
+  url: string;
+  body: unknown;
+  respuesta: unknown;
+  estadoExitoso: number;
+  errores: number[];
+}
 
 describe('RolService', () => {
   let service: RolService;
@@ -38,6 +59,93 @@ describe('RolService', () => {
       fechaCreacion: '2026-12-14T14:13:50Z',
     },
   ];
+
+  const crearRolMock: CrearRolRequest = {
+    nombre: 'Operador Comercial',
+    descripcion: 'Permite gestionar operaciones comerciales.',
+  };
+
+  const actualizarRolMock: ActualizarRolRequest = {
+    nombre: 'Operador Comercial Actualizado',
+    descripcion: 'Descripción actualizada.',
+  };
+
+  const rolCreadoMock: RolRespuesta = {
+    mensaje: 'Rol registrado correctamente.',
+    id: 8,
+    nombre: crearRolMock.nombre,
+    descripcion: crearRolMock.descripcion,
+    activo: true,
+    fechaCreacion: '2026-12-15T14:00:00Z',
+  };
+
+  const rolActualizadoMock: RolRespuesta = {
+    ...rolCreadoMock,
+    mensaje: 'Rol actualizado correctamente.',
+    nombre: actualizarRolMock.nombre,
+    descripcion: actualizarRolMock.descripcion,
+  };
+
+  const rolActivadoMock: EstadoRolRespuesta = {
+    mensaje: 'Rol activado correctamente.',
+    id: 7,
+    nombre: rolesMock[2].nombre,
+    activo: true,
+  };
+
+  const rolDesactivadoMock: EstadoRolRespuesta = {
+    mensaje: 'Rol desactivado correctamente.',
+    id: 2,
+    nombre: rolesMock[1].nombre,
+    activo: false,
+  };
+
+  const rolPermisosMock: RolPermisos = {
+    id: 2,
+    nombre: 'Consulta Inventario',
+    activo: true,
+    cantidadPermisos: 1,
+    permisos: [
+      {
+        id: 1,
+        nombre: 'Ver productos',
+        codigo: 'PRODUCTOS_VER',
+        descripcion: 'Permite consultar productos.',
+        activo: true,
+        fechaAsignacion: '2026-12-15T14:00:00Z',
+      },
+    ],
+  };
+
+  const permisoAsignadoMock: AsignarPermisoRespuesta = {
+    mensaje: 'Permiso asignado correctamente.',
+    rolId: 2,
+    rol: 'Consulta Inventario',
+    permisoId: 1,
+    permiso: 'Ver productos',
+    codigo: 'PRODUCTOS_VER',
+    fechaAsignacion: '2026-12-15T14:00:00Z',
+  };
+
+  const permisoQuitadoMock: RolPermisoRespuesta = {
+    mensaje: 'Permiso quitado correctamente.',
+    rolId: 2,
+    rol: 'Consulta Inventario',
+    permisoId: 1,
+    permiso: 'Ver productos',
+    codigo: 'PRODUCTOS_VER',
+  };
+
+  const estadosHttp: Record<number, string> = {
+    200: 'OK',
+    201: 'Created',
+    400: 'Bad Request',
+    401: 'Unauthorized',
+    403: 'Forbidden',
+    404: 'Not Found',
+    409: 'Conflict',
+    500: 'Internal Server Error',
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -329,5 +437,135 @@ describe('RolService', () => {
         statusText: 'Forbidden',
       });
     });
+  });
+
+  const casos: CasoServicio[] = [
+    {
+      nombre: 'crearRol',
+      ejecutar: (servicio) => servicio.crearRol(crearRolMock),
+      metodo: 'POST',
+      url: apiUrl,
+      body: crearRolMock,
+      respuesta: rolCreadoMock,
+      estadoExitoso: 201,
+      errores: [400, 401, 403, 409, 500],
+    },
+    {
+      nombre: 'actualizarRol',
+      ejecutar: (servicio) =>
+        servicio.actualizarRol(8, actualizarRolMock),
+      metodo: 'PUT',
+      url: `${apiUrl}/8`,
+      body: actualizarRolMock,
+      respuesta: rolActualizadoMock,
+      estadoExitoso: 200,
+      errores: [400, 401, 403, 404, 409, 500],
+    },
+    {
+      nombre: 'activarRol',
+      ejecutar: (servicio) => servicio.activarRol(7),
+      metodo: 'PATCH',
+      url: `${apiUrl}/7/activar`,
+      body: null,
+      respuesta: rolActivadoMock,
+      estadoExitoso: 200,
+      errores: [400, 401, 403, 404, 409, 500],
+    },
+    {
+      nombre: 'desactivarRol',
+      ejecutar: (servicio) => servicio.desactivarRol(2),
+      metodo: 'PATCH',
+      url: `${apiUrl}/2/desactivar`,
+      body: null,
+      respuesta: rolDesactivadoMock,
+      estadoExitoso: 200,
+      errores: [400, 401, 403, 404, 409, 500],
+    },
+    {
+      nombre: 'getPermisosDelRol',
+      ejecutar: (servicio) => servicio.getPermisosDelRol(2),
+      metodo: 'GET',
+      url: `${apiUrl}/2/permisos`,
+      body: null,
+      respuesta: rolPermisosMock,
+      estadoExitoso: 200,
+      errores: [400, 401, 403, 404, 500],
+    },
+    {
+      nombre: 'asignarPermiso',
+      ejecutar: (servicio) => servicio.asignarPermiso(2, 1),
+      metodo: 'POST',
+      url: `${apiUrl}/2/permisos/1`,
+      body: null,
+      respuesta: permisoAsignadoMock,
+      estadoExitoso: 201,
+      errores: [400, 401, 403, 404, 409, 500],
+    },
+    {
+      nombre: 'quitarPermiso',
+      ejecutar: (servicio) => servicio.quitarPermiso(2, 1),
+      metodo: 'DELETE',
+      url: `${apiUrl}/2/permisos/1`,
+      body: null,
+      respuesta: permisoQuitadoMock,
+      estadoExitoso: 200,
+      errores: [400, 401, 403, 404, 409, 500],
+    },
+  ];
+
+  describe.each(casos)('$nombre', (caso) => {
+    it('debería ejecutar correctamente la solicitud HTTP', () => {
+      let resultado: unknown;
+
+      caso.ejecutar(service).subscribe((respuesta) => {
+        resultado = respuesta;
+      });
+
+      const req = httpMock.expectOne(caso.url);
+
+      expect(req.request.method).toBe(caso.metodo);
+      expect(req.request.body).toEqual(caso.body);
+      expect(req.request.params.keys()).toEqual([]);
+
+      req.flush(caso.respuesta as object, {
+        status: caso.estadoExitoso,
+        statusText: estadosHttp[caso.estadoExitoso],
+      });
+
+      expect(resultado).toEqual(caso.respuesta);
+    });
+
+    it.each(caso.errores)(
+      'debería propagar el error HTTP %i',
+      (status) => {
+        let errorRecibido = false;
+
+        const mensaje = `Error HTTP ${status}`;
+
+        caso.ejecutar(service).subscribe({
+          next: () => {
+            throw new Error(`Se esperaba un error ${status}`);
+          },
+          error: (error) => {
+            errorRecibido = true;
+
+            expect(error.status).toBe(status);
+            expect(error.error).toBe(mensaje);
+          },
+        });
+
+        const req = httpMock.expectOne(caso.url);
+
+        expect(req.request.method).toBe(caso.metodo);
+        expect(req.request.body).toEqual(caso.body);
+
+        req.flush(mensaje, {
+          status,
+          statusText: estadosHttp[status],
+        });
+
+        expect(errorRecibido).toBe(true);
+      },
+    );
   });
 });

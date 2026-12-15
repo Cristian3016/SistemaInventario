@@ -239,10 +239,9 @@ it('debe mantener deshabilitados los módulos pendientes', () => {
     ),
   ).map(boton => boton.textContent?.trim());
 
-  expect(opciones).toEqual([
-    'Roles y permisos',
-    'Auditoría',
-  ]);
+expect(opciones).toEqual([
+  'Auditoría',
+]);
 });
   it('debe mostrar todos los módulos cuando el usuario tiene todos los permisos', () => {
     fixture.detectChanges();

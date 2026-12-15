@@ -8,6 +8,8 @@
   flex-direction: column;
   gap: 24px;
   min-width: 0;
+  padding: 32px;
+  box-sizing: border-box;
   color: #1e293b;
 }
 
@@ -561,5 +563,16 @@
     color: #155e75;
     background: #cffafe;
     border-color: #67e8f9;
+  }
+}
+@media (max-width: 900px) {
+  .usuarios-page {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .usuarios-page {
+    padding: 16px;
   }
 }

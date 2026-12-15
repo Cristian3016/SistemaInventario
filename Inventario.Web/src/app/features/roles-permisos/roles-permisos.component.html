@@ -1,0 +1,369 @@
+<section class="roles-permisos-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <h1>Roles y permisos</h1>
+      <p>Administración de roles y permisos de acceso al sistema.</p>
+    </div>
+
+    @if (puedeAcceder()) {
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="isLoading() || modalAbierto()"
+          (click)="cargarDatos()"
+        >
+          {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+        </button>
+
+        @if (vistaActiva() === 'roles' && puedeModificarRoles()) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="isLoading() || modalAbierto()"
+            (click)="abrirNuevoRol()"
+          >
+            Nuevo rol
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (puedeAcceder()) {
+    <nav class="view-navigation" aria-label="Vistas disponibles">
+      @if (puedeConsultarRoles()) {
+        <button
+          type="button"
+          class="view-button"
+          [class.view-button--active]="vistaActiva() === 'roles'"
+          [attr.aria-pressed]="vistaActiva() === 'roles'"
+          [disabled]="isLoading() || modalAbierto()"
+          (click)="cambiarVista('roles')"
+        >
+          Roles
+        </button>
+      }
+
+      @if (puedeConsultarPermisos()) {
+        <button
+          type="button"
+          class="view-button"
+          [class.view-button--active]="vistaActiva() === 'permisos'"
+          [attr.aria-pressed]="vistaActiva() === 'permisos'"
+          [disabled]="isLoading() || modalAbierto()"
+          (click)="cambiarVista('permisos')"
+        >
+          Permisos
+        </button>
+      }
+    </nav>
+
+    <section class="stats-grid" aria-label="Resumen de registros">
+      <article class="stat-card">
+        <span class="stat-label">
+          Total de {{ vistaActiva() }}
+        </span>
+
+        <strong class="stat-value">{{ totalRegistros() }}</strong>
+
+        <span class="stat-description">Registros disponibles</span>
+      </article>
+
+      <article class="stat-card stat-card--success">
+        <span class="stat-label">
+          {{ vistaActiva() === 'roles' ? 'Roles activos' : 'Permisos activos' }}
+        </span>
+
+        <strong class="stat-value">{{ registrosActivos() }}</strong>
+
+        <span class="stat-description">Registros habilitados</span>
+      </article>
+
+      <article class="stat-card stat-card--danger">
+        <span class="stat-label">
+          {{ vistaActiva() === 'roles' ? 'Roles inactivos' : 'Permisos inactivos' }}
+        </span>
+
+        <strong class="stat-value">{{ registrosInactivos() }}</strong>
+
+        <span class="stat-description">Registros deshabilitados</span>
+      </article>
+    </section>
+
+    @if (successMessage(); as mensaje) {
+      <div
+        class="alert alert-success"
+        role="status"
+        aria-live="polite"
+      >
+        {{ mensaje }}
+      </div>
+    }
+
+    @if (errorMessage(); as error) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ error }}</span>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="isLoading() || modalAbierto()"
+          (click)="cargarDatos()"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+
+    <section class="content-card">
+      <div class="content-header">
+        <div>
+          <h2>
+            {{ vistaActiva() === 'roles'
+              ? 'Listado de roles'
+              : 'Catálogo de permisos' }}
+          </h2>
+
+          <p>
+            {{ vistaActiva() === 'roles'
+              ? 'Consultá los roles registrados en el sistema.'
+              : 'Consultá los permisos disponibles en el sistema.' }}
+          </p>
+        </div>
+
+        <span class="results-count" aria-live="polite">
+          {{ registrosFiltrados().length }} resultados
+        </span>
+      </div>
+
+      <div class="filters">
+        <div class="filter-group filter-group--search">
+          <label for="buscarRegistro">Buscar</label>
+
+          <input
+            id="buscarRegistro"
+            type="search"
+            [placeholder]="vistaActiva() === 'roles'
+              ? 'Nombre o descripción'
+              : 'Nombre, código o descripción'"
+            [ngModel]="busqueda()"
+            (ngModelChange)="busqueda.set($event)"
+            [disabled]="modalAbierto()"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label for="estadoRegistro">Estado</label>
+
+          <select
+            id="estadoRegistro"
+            [ngModel]="filtroEstado()"
+            (ngModelChange)="filtroEstado.set($event)"
+            [disabled]="modalAbierto()"
+          >
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="
+            modalAbierto() ||
+            (!busqueda() && filtroEstado() === 'todos')
+          "
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      </div>
+
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+
+          <p>Cargando {{ vistaActiva() }}...</p>
+        </div>
+      } @else if (!errorMessage() && registrosFiltrados().length === 0) {
+        <div class="empty-state">
+          <h3>No se encontraron {{ vistaActiva() }}</h3>
+
+          <p>No hay resultados para los filtros seleccionados.</p>
+        </div>
+      } @else if (registrosFiltrados().length > 0) {
+        <div class="table-container">
+          <table class="registros-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Nombre</th>
+
+                @if (vistaActiva() === 'permisos') {
+                  <th scope="col">Código</th>
+                }
+
+                <th scope="col">Descripción</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Fecha de creación</th>
+
+                @if (vistaActiva() === 'roles' && puedeVerAccionesRoles()) {
+                  <th scope="col">Acciones</th>
+                }
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (registro of registrosFiltrados(); track registro.id) {
+                <tr>
+                  <td class="id-cell">#{{ registro.id }}</td>
+
+                  <td>
+                    <div class="registro-nombre">
+                      {{ registro.nombre }}
+                    </div>
+
+                    @if (vistaActiva() === 'roles' && registro.id === 1) {
+                      <span class="protected-badge">Protegido</span>
+                    }
+                  </td>
+
+                  @if (vistaActiva() === 'permisos') {
+                    <td>
+                      <span class="codigo-badge">
+                        {{ registro.codigo }}
+                      </span>
+                    </td>
+                  }
+
+                  <td class="descripcion-cell">
+                    {{ registro.descripcion }}
+                  </td>
+
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-badge--active]="registro.activo"
+                      [class.status-badge--inactive]="!registro.activo"
+                    >
+                      <span class="status-dot" aria-hidden="true"></span>
+
+                      {{ registro.activo ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+
+                  <td>{{ formatearFecha(registro.fechaCreacion) }}</td>
+
+@if (vistaActiva() === 'roles' && puedeVerAccionesRoles()) {
+  <td>
+    <div class="table-actions">
+      @if (puedeModificarRoles()) {
+        <button
+          type="button"
+          class="action-button action-button--edit"
+          [disabled]="
+            modalAbierto() ||
+            registro.id === 1 ||
+            !registro.activo
+          "
+          [attr.aria-label]="'Editar rol ' + registro.nombre"
+          title="Editar rol"
+          (click)="abrirEditarRol(registro)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m16 3 5 5L8 21H3v-5L16 3Z" />
+            <path d="m13 6 5 5" />
+          </svg>
+        </button>
+      }
+
+      @if (puedeConsultarPermisos()) {
+        <button
+          type="button"
+          class="action-button action-button--permissions"
+          [disabled]="modalAbierto()"
+          [attr.aria-label]="
+            'Gestionar permisos de ' + registro.nombre
+          "
+          title="Gestionar permisos"
+          (click)="abrirPermisosRol(registro)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="8" cy="15" r="5" />
+            <path d="m11.5 11.5 8-8 2 2-3 3 1 1-3 3-2-2-3 3" />
+          </svg>
+        </button>
+      }
+
+      @if (puedeModificarRoles()) {
+        <button
+          type="button"
+          class="action-button"
+          [class.action-button--deactivate]="registro.activo"
+          [class.action-button--activate]="!registro.activo"
+          [disabled]="modalAbierto() || registro.id === 1"
+          [attr.aria-label]="
+            (registro.activo
+              ? 'Desactivar rol '
+              : 'Activar rol ') + registro.nombre
+          "
+          [title]="
+            registro.activo
+              ? 'Desactivar rol'
+              : 'Activar rol'
+          "
+          (click)="abrirCambioEstadoRol(registro)"
+        >
+          @if (registro.activo) {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z" />
+              <path d="m9 9 6 6m0-6-6 6" />
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z" />
+              <path d="m8 12 3 3 5-6" />
+            </svg>
+          }
+        </button>
+      }
+    </div>
+  </td>
+}
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  } @else {
+    <div class="alert alert-error" role="alert">
+      No tenés los permisos necesarios para acceder a este módulo.
+    </div>
+  }
+</section>
+
+@if (mostrarFormulario()) {
+  <app-rol-formulario
+    [rol]="rolSeleccionado()"
+    (guardado)="onRolGuardado($event)"
+    (cancelado)="cerrarFormulario()"
+  />
+}
+
+@if (rolEstadoSeleccionado(); as rol) {
+  <app-rol-estado
+    [rol]="rol"
+    (guardado)="onEstadoRolGuardado($event)"
+    (cancelado)="cerrarCambioEstadoRol()"
+  />
+}
+@if (rolPermisosSeleccionado(); as rol) {
+  <app-rol-permisos
+    [rol]="rol"
+    (cerrado)="cerrarPermisosRol()"
+  />
+}

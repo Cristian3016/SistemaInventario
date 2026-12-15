@@ -1,0 +1,149 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rol-formulario-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <h2 id="rol-formulario-titulo">
+        {{ titulo() }}
+      </h2>
+
+      <p>
+        {{
+          esEdicion()
+            ? 'Modificá los datos del rol seleccionado.'
+            : 'Completá los datos para crear un rol en el sistema.'
+        }}
+      </p>
+    </header>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="guardar()"
+      novalidate
+    >
+      <div class="modal-body">
+        @if (motivoBloqueo(); as motivo) {
+          <div class="error-alert" role="alert">
+            {{ motivo }}
+          </div>
+        }
+
+        @if (errorMessage(); as error) {
+          <div class="error-alert" role="alert">
+            {{ error }}
+          </div>
+        }
+
+        <fieldset
+          [disabled]="isSaving() || motivoBloqueo() !== null"
+        >
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="rol-nombre">
+                Nombre <span class="required">*</span>
+              </label>
+
+              <input
+                id="rol-nombre"
+                type="text"
+                formControlName="nombre"
+                maxlength="100"
+                autocomplete="off"
+                placeholder="Ej. Operador comercial"
+                [class.input-invalid]="mostrarError('nombre')"
+                [attr.aria-invalid]="mostrarError('nombre')"
+                [attr.aria-describedby]="
+                  mostrarError('nombre') ? 'rol-nombre-error' : null
+                "
+                aria-required="true"
+                cdkFocusInitial
+              />
+
+              @if (mostrarError('nombre')) {
+                <span id="rol-nombre-error" class="field-error">
+                  Ingresá un nombre válido de hasta 100 caracteres.
+                </span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="rol-descripcion">
+                Descripción <span class="required">*</span>
+              </label>
+
+              <textarea
+                id="rol-descripcion"
+                formControlName="descripcion"
+                rows="4"
+                maxlength="300"
+                placeholder="Describí las responsabilidades del rol"
+                [class.input-invalid]="mostrarError('descripcion')"
+                [attr.aria-invalid]="mostrarError('descripcion')"
+                [attr.aria-describedby]="
+                  mostrarError('descripcion')
+                    ? 'rol-descripcion-error'
+                    : 'rol-descripcion-ayuda'
+                "
+                aria-required="true"
+              ></textarea>
+
+              @if (mostrarError('descripcion')) {
+                <span
+                  id="rol-descripcion-error"
+                  class="field-error"
+                >
+                  Ingresá una descripción válida de hasta 300 caracteres.
+                </span>
+              } @else {
+                <span
+                  id="rol-descripcion-ayuda"
+                  class="field-hint"
+                >
+                  Máximo 300 caracteres.
+                </span>
+              }
+            </div>
+
+            @if (!esEdicion()) {
+              <div class="information-box">
+                El rol se creará activo y sin permisos asignados.
+                Los permisos podrán configurarse posteriormente.
+              </div>
+            }
+          </div>
+        </fieldset>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="isSaving()"
+          (click)="cerrar()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="isSaving() || motivoBloqueo() !== null"
+          [attr.aria-busy]="isSaving()"
+        >
+          @if (isSaving()) {
+            <span class="spinner" aria-hidden="true"></span>
+
+            Guardando...
+          } @else {
+            {{ esEdicion() ? 'Guardar cambios' : 'Crear rol' }}
+          }
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

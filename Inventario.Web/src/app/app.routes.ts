@@ -4,6 +4,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { permisoGuard } from './core/guards/permiso.guard';
 import { Permisos } from './core/constants/permisos.constants';
 import { permissionGuard } from './core/guards/permission.guard';
+import { anyPermissionGuard } from './core/guards/any-permission.guard';
 
 export const routes: Routes = [
   {
@@ -138,6 +139,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/usuarios/usuarios.component')
             .then(m => m.UsuariosComponent),
+      },
+      {
+        path: 'roles-permisos',
+        canActivate: [
+          anyPermissionGuard(
+            Permisos.RolesGestionar,
+            Permisos.PermisosGestionar,
+          ),
+        ],
+        loadComponent: () =>
+          import('./features/roles-permisos/roles-permisos.component')
+            .then(m => m.RolesPermisosComponent),
       },
     ],
   },
