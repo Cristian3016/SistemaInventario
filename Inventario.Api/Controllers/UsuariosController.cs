@@ -46,7 +46,7 @@ namespace Inventario.Api.Controllers
         [Permiso(Permisos.UsuariosGestionar)]
         [HttpPost]
         public async Task<IActionResult> CrearUsuario(
-            [FromBody] CrearUsuarioDto datos)
+    [FromBody] CrearUsuarioDto datos)
         {
             if (!_environment.IsDevelopment())
                 return NotFound();
@@ -54,92 +54,102 @@ namespace Inventario.Api.Controllers
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
-            if (datos == null)
-                return BadRequest("Debes proporcionar los datos del usuario.");
-
-            var nombre = datos.Nombre?.Trim();
-            var apellido = datos.Apellido?.Trim();
-            var nombreUsuario = datos.NombreUsuario?.Trim().ToLowerInvariant();
-            var email = datos.Email?.Trim().ToLowerInvariant();
-
-            if (string.IsNullOrWhiteSpace(nombre))
-                return BadRequest("El nombre es obligatorio.");
-
-            if (nombre.Length > 100)
-                return BadRequest("El nombre no puede superar los 100 caracteres.");
-
-            if (string.IsNullOrWhiteSpace(apellido))
-                return BadRequest("El apellido es obligatorio.");
-
-            if (apellido.Length > 100)
-                return BadRequest("El apellido no puede superar los 100 caracteres.");
-
-            if (string.IsNullOrWhiteSpace(nombreUsuario))
-                return BadRequest("El nombre de usuario es obligatorio.");
-
-            if (nombreUsuario.Length < 4 || nombreUsuario.Length > 50)
-                return BadRequest("El nombre de usuario debe tener entre 4 y 50 caracteres.");
-
-            if (!nombreUsuario.All(c =>
-                char.IsAsciiLetterOrDigit(c) ||
-                c == '.' ||
-                c == '_' ||
-                c == '-'))
-            {
-                return BadRequest("El nombre de usuario contiene caracteres no permitidos.");
-            }
-
-            if (string.IsNullOrWhiteSpace(email))
-                return BadRequest("El correo electrónico es obligatorio.");
-
-            if (email.Length > 254)
-                return BadRequest("El correo electrónico no puede superar los 254 caracteres.");
-
-            if (!MailAddress.TryCreate(email, out var direccionEmail) ||
-                direccionEmail.Address != email ||
-                !direccionEmail.Host.Contains('.'))
-            {
-                return BadRequest("El correo electrónico no es válido.");
-            }
-
-            if (string.IsNullOrWhiteSpace(datos.Password))
-                return BadRequest("La contraseña es obligatoria.");
-
-            if (datos.Password.Length < 12 || datos.Password.Length > 128)
-                return BadRequest("La contraseña debe tener entre 12 y 128 caracteres.");
-
-            var existeNombreUsuario = await _context.Usuarios
-                .AnyAsync(u => u.NombreUsuario == nombreUsuario);
-
-            if (existeNombreUsuario)
-                return Conflict("El nombre de usuario ya está registrado.");
-
-            var existeEmail = await _context.Usuarios
-                .AnyAsync(u => u.Email == email);
-
-            if (existeEmail)
-                return Conflict("El correo electrónico ya está registrado.");
-
-            var usuario = new Usuario
-            {
-                Nombre = nombre,
-                Apellido = apellido,
-                NombreUsuario = nombreUsuario,
-                Email = email,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UltimoAcceso = null
-            };
-
-            usuario.PasswordHash = _passwordHasher.HashPassword(
-                usuario,
-                datos.Password);
-
             try
             {
                 await using var transaccion = await _context.Database
                     .BeginTransactionAsync(
                         System.Data.IsolationLevel.Serializable);
+
+                var esAdministrador = await _context.UsuariosRoles
+                    .AnyAsync(ur =>
+                        ur.UsuarioId == usuarioAutenticadoId &&
+                        ur.RolId == 1 &&
+                        ur.Usuario.Activo &&
+                        ur.Rol.Activo);
+
+                if (!esAdministrador)
+                    return Forbid();
+
+                if (datos == null)
+                    return BadRequest("Debes proporcionar los datos del usuario.");
+
+                var nombre = datos.Nombre?.Trim();
+                var apellido = datos.Apellido?.Trim();
+                var nombreUsuario = datos.NombreUsuario?.Trim().ToLowerInvariant();
+                var email = datos.Email?.Trim().ToLowerInvariant();
+
+                if (string.IsNullOrWhiteSpace(nombre))
+                    return BadRequest("El nombre es obligatorio.");
+
+                if (nombre.Length > 100)
+                    return BadRequest("El nombre no puede superar los 100 caracteres.");
+
+                if (string.IsNullOrWhiteSpace(apellido))
+                    return BadRequest("El apellido es obligatorio.");
+
+                if (apellido.Length > 100)
+                    return BadRequest("El apellido no puede superar los 100 caracteres.");
+
+                if (string.IsNullOrWhiteSpace(nombreUsuario))
+                    return BadRequest("El nombre de usuario es obligatorio.");
+
+                if (nombreUsuario.Length < 4 || nombreUsuario.Length > 50)
+                    return BadRequest("El nombre de usuario debe tener entre 4 y 50 caracteres.");
+
+                if (!nombreUsuario.All(c =>
+                    char.IsAsciiLetterOrDigit(c) ||
+                    c == '.' ||
+                    c == '_' ||
+                    c == '-'))
+                {
+                    return BadRequest("El nombre de usuario contiene caracteres no permitidos.");
+                }
+
+                if (string.IsNullOrWhiteSpace(email))
+                    return BadRequest("El correo electrónico es obligatorio.");
+
+                if (email.Length > 254)
+                    return BadRequest("El correo electrónico no puede superar los 254 caracteres.");
+
+                if (!MailAddress.TryCreate(email, out var direccionEmail) ||
+                    direccionEmail.Address != email ||
+                    !direccionEmail.Host.Contains('.'))
+                {
+                    return BadRequest("El correo electrónico no es válido.");
+                }
+
+                if (string.IsNullOrWhiteSpace(datos.Password))
+                    return BadRequest("La contraseña es obligatoria.");
+
+                if (datos.Password.Length < 12 || datos.Password.Length > 128)
+                    return BadRequest("La contraseña debe tener entre 12 y 128 caracteres.");
+
+                var existeNombreUsuario = await _context.Usuarios
+                    .AnyAsync(u => u.NombreUsuario == nombreUsuario);
+
+                if (existeNombreUsuario)
+                    return Conflict("El nombre de usuario ya está registrado.");
+
+                var existeEmail = await _context.Usuarios
+                    .AnyAsync(u => u.Email == email);
+
+                if (existeEmail)
+                    return Conflict("El correo electrónico ya está registrado.");
+
+                var usuario = new Usuario
+                {
+                    Nombre = nombre,
+                    Apellido = apellido,
+                    NombreUsuario = nombreUsuario,
+                    Email = email,
+                    Activo = true,
+                    FechaCreacion = DateTime.UtcNow,
+                    UltimoAcceso = null
+                };
+
+                usuario.PasswordHash = _passwordHasher.HashPassword(
+                    usuario,
+                    datos.Password);
 
                 _context.Usuarios.Add(usuario);
 

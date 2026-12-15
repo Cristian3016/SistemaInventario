@@ -113,23 +113,32 @@ export const routes: Routes = [
             .then(m => m.VentasComponent),
       },
       {
-  path: 'caja',
-  canActivate: [
-    permissionGuard(Permisos.CajaGestionar),
-  ],
-  loadComponent: () =>
-    import('./features/caja/caja.component')
-      .then(m => m.CajaComponent),
-},
-{
-  path: 'reportes',
-  canActivate: [
-    permissionGuard(Permisos.ReportesVer),
-  ],
-  loadComponent: () =>
-    import('./features/reportes/reportes.component')
-      .then(m => m.ReportesComponent),
-},
+        path: 'caja',
+        canActivate: [
+          permissionGuard(Permisos.CajaGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/caja/caja.component')
+            .then(m => m.CajaComponent),
+      },
+      {
+        path: 'reportes',
+        canActivate: [
+          permissionGuard(Permisos.ReportesVer),
+        ],
+        loadComponent: () =>
+          import('./features/reportes/reportes.component')
+            .then(m => m.ReportesComponent),
+      },
+      {
+        path: 'usuarios',
+        canActivate: [
+          permissionGuard(Permisos.UsuariosGestionar),
+        ],
+        loadComponent: () =>
+          import('./features/usuarios/usuarios.component')
+            .then(m => m.UsuariosComponent),
+      },
     ],
   },
   {
