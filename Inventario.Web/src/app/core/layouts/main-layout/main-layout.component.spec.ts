@@ -239,9 +239,7 @@ it('debe mantener deshabilitados los módulos pendientes', () => {
     ),
   ).map(boton => boton.textContent?.trim());
 
-expect(opciones).toEqual([
-  'Auditoría',
-]);
+expect(opciones).toEqual([]);
 });
   it('debe mostrar todos los módulos cuando el usuario tiene todos los permisos', () => {
     fixture.detectChanges();
@@ -271,6 +269,22 @@ expect(opciones).toEqual([
       'SISTEMA'
     ]);
   });
+  it('debe mostrar Auditoría como una opción habilitada', () => {
+  fixture.detectChanges();
+
+  const elemento: HTMLElement = fixture.nativeElement;
+
+  const boton = Array.from(
+    elemento.querySelectorAll<HTMLButtonElement>(
+      '.navigation-item',
+    ),
+  ).find(
+    opcion => opcion.textContent?.trim() === 'Auditoría',
+  );
+
+  expect(boton).toBeDefined();
+  expect(boton?.disabled).toBe(false);
+});
 
   it('debe permitir la navegación hacia Usuarios', () => {
     fixture.detectChanges();

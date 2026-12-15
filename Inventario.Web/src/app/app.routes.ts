@@ -152,6 +152,15 @@ export const routes: Routes = [
           import('./features/roles-permisos/roles-permisos.component')
             .then(m => m.RolesPermisosComponent),
       },
+      {
+  path: 'auditoria',
+  canActivate: [
+    permissionGuard(Permisos.AuditoriaVer),
+  ],
+  loadComponent: () =>
+    import('./features/auditoria/auditoria.component')
+      .then(m => m.AuditoriaComponent),
+},
     ],
   },
   {

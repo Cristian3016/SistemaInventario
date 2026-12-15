@@ -1,0 +1,105 @@
+<div class="modal-backdrop">
+  <section
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="auditoriaDetalleTitulo"
+    aria-describedby="auditoriaDetalleDescripcion"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <h2 id="auditoriaDetalleTitulo">
+        Detalle de auditoría
+      </h2>
+
+      <p id="auditoriaDetalleDescripcion">
+        Información completa de la operación registrada.
+      </p>
+    </header>
+
+    <div class="modal-body">
+      <section class="record-summary">
+        <div class="record-information">
+          <span>Registro de auditoría</span>
+          <strong>#{{ auditoria().id }}</strong>
+        </div>
+
+        <span class="readonly-badge">
+          Solo lectura
+        </span>
+      </section>
+
+      <section class="detail-section">
+        <h3>Información de la operación</h3>
+
+        <dl class="detail-grid">
+          <div class="detail-item">
+            <dt>Usuario responsable</dt>
+            <dd>{{ usuario() }}</dd>
+          </div>
+
+          <div class="detail-item">
+            <dt>Acción</dt>
+            <dd>{{ accionFormateada() }}</dd>
+          </div>
+
+          <div class="detail-item">
+            <dt>Código de acción</dt>
+
+            <dd>
+              <span class="code-badge">
+                {{ auditoria().accion || 'Sin acción' }}
+              </span>
+            </dd>
+          </div>
+
+          <div class="detail-item">
+            <dt>Entidad</dt>
+            <dd>{{ auditoria().entidad || 'Sin entidad' }}</dd>
+          </div>
+
+          <div class="detail-item detail-item--full">
+            <dt>Identificador de la entidad</dt>
+            <dd class="code-value">{{ entidadId() }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="detail-section">
+        <h3>Información temporal</h3>
+
+        <dl class="detail-grid">
+          <div class="detail-item detail-item--full">
+            <dt>Fecha y hora local</dt>
+            <dd>{{ fechaFormateada() }}</dd>
+          </div>
+
+          <div class="detail-item detail-item--full">
+            <dt>Fecha y hora UTC</dt>
+            <dd class="code-value">{{ fechaUtc() }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="detail-section">
+        <h3>Descripción de la operación</h3>
+
+        <div class="description-box">
+          {{ descripcion() }}
+        </div>
+    </section>
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="btn-secondary"
+        cdkFocusInitial
+        (click)="cerrarModal()"
+      >
+        Cerrar
+      </button>
+    </footer>
+  </section>
+</div>
