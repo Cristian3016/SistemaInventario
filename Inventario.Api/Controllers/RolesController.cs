@@ -1,4 +1,4 @@
-﻿using Inventario.Api.Data;
+using Inventario.Api.Data;
 using Inventario.Api.DTOs;
 using Inventario.Api.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -15,16 +15,13 @@ namespace Inventario.Api.Controllers
     public class RolesController : ControllerBase
     {
         private readonly InventarioDbContext _context;
-        private readonly IWebHostEnvironment _environment;
         private readonly IAuditoriaService _auditoriaService;
 
         public RolesController(
             InventarioDbContext context,
-            IWebHostEnvironment environment,
             IAuditoriaService auditoriaService)
         {
             _context = context;
-            _environment = environment;
             _auditoriaService = auditoriaService;
         }
 
@@ -33,9 +30,6 @@ namespace Inventario.Api.Controllers
         public async Task<IActionResult> CrearRol(
             [FromBody] CrearRolDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (datos == null)
                 return BadRequest("Debes proporcionar los datos del rol.");
 
@@ -151,9 +145,6 @@ namespace Inventario.Api.Controllers
             [FromQuery] bool? activo,
             [FromQuery] string? buscar)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             var consulta = _context.Roles.AsNoTracking();
 
             if (activo.HasValue)
@@ -187,9 +178,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> ObtenerRolPorId(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del rol debe ser mayor que cero.");
 
@@ -218,9 +206,6 @@ namespace Inventario.Api.Controllers
             int id,
             [FromBody] ActualizarRolDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del rol debe ser mayor que cero.");
 
@@ -345,9 +330,6 @@ namespace Inventario.Api.Controllers
         [HttpPatch("{id:int}/desactivar")]
         public async Task<IActionResult> DesactivarRol(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del rol debe ser mayor que cero.");
 
@@ -432,9 +414,6 @@ namespace Inventario.Api.Controllers
         [HttpPatch("{id:int}/activar")]
         public async Task<IActionResult> ActivarRol(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del rol debe ser mayor que cero.");
 
@@ -516,9 +495,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}/permisos")]
         public async Task<IActionResult> ObtenerPermisosDelRol(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del rol debe ser mayor que cero.");
 
@@ -560,9 +536,6 @@ namespace Inventario.Api.Controllers
             int id,
             int permisoId)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0 || permisoId <= 0)
                 return BadRequest("Los IDs deben ser mayores que cero.");
 
@@ -680,9 +653,6 @@ namespace Inventario.Api.Controllers
             int id,
             int permisoId)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0 || permisoId <= 0)
                 return BadRequest("Los IDs deben ser mayores que cero.");
 

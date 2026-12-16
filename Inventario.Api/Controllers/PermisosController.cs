@@ -1,4 +1,4 @@
-﻿using Inventario.Api.Data;
+using Inventario.Api.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Inventario.Api.Authorization;
@@ -10,14 +10,10 @@ namespace Inventario.Api.Controllers
     public class PermisosController : ControllerBase
     {
         private readonly InventarioDbContext _context;
-        private readonly IWebHostEnvironment _environment;
-
-        public PermisosController(
-            InventarioDbContext context,
-            IWebHostEnvironment environment)
+        public PermisosController
+            (InventarioDbContext context)
         {
             _context = context;
-            _environment = environment;
         }
 
         [Permiso(Permisos.PermisosGestionar)]
@@ -26,9 +22,6 @@ namespace Inventario.Api.Controllers
             [FromQuery] bool? activo,
             [FromQuery] string? buscar)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             var consulta = _context.Permisos.AsNoTracking();
 
             if (activo.HasValue)
@@ -65,9 +58,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> ObtenerPermisoPorId(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest(
                     "El ID del permiso debe ser mayor que cero.");

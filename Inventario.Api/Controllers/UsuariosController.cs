@@ -1,4 +1,4 @@
-﻿using Inventario.Api.Data;
+using Inventario.Api.Data;
 using Inventario.Api.DTOs;
 using Inventario.Api.Models;
 using Microsoft.AspNetCore.Identity;
@@ -19,18 +19,15 @@ namespace Inventario.Api.Controllers
     {
         private readonly InventarioDbContext _context;
         private readonly IPasswordHasher<Usuario> _passwordHasher;
-        private readonly IWebHostEnvironment _environment;
         private readonly IAuditoriaService _auditoriaService;
 
         public UsuariosController(
             InventarioDbContext context,
             IPasswordHasher<Usuario> passwordHasher,
-            IWebHostEnvironment environment,
             IAuditoriaService auditoriaService)
         {
             _context = context;
             _passwordHasher = passwordHasher;
-            _environment = environment;
             _auditoriaService = auditoriaService;
         }
 
@@ -48,9 +45,6 @@ namespace Inventario.Api.Controllers
         public async Task<IActionResult> CrearUsuario(
     [FromBody] CrearUsuarioDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
@@ -206,9 +200,6 @@ namespace Inventario.Api.Controllers
             [FromQuery] bool? activo,
             [FromQuery] string? buscar)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             var consulta = _context.Usuarios.AsNoTracking();
 
             if (activo.HasValue)
@@ -248,9 +239,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> ObtenerUsuarioPorId(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 
@@ -282,9 +270,6 @@ namespace Inventario.Api.Controllers
             int id,
             [FromBody] ActualizarUsuarioDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
@@ -446,9 +431,6 @@ namespace Inventario.Api.Controllers
         [HttpPatch("{id:int}/desactivar")]
         public async Task<IActionResult> DesactivarUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
@@ -577,9 +559,6 @@ namespace Inventario.Api.Controllers
         [HttpPatch("{id:int}/activar")]
         public async Task<IActionResult> ActivarUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
@@ -664,9 +643,6 @@ namespace Inventario.Api.Controllers
             int id,
             [FromBody] CambiarPasswordDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 
@@ -802,9 +778,6 @@ namespace Inventario.Api.Controllers
             int id,
             int rolId)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0 || rolId <= 0)
                 return BadRequest("Los IDs deben ser mayores que cero.");
 
@@ -912,9 +885,6 @@ namespace Inventario.Api.Controllers
             int id,
             int rolId)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0 || rolId <= 0)
                 return BadRequest("Los IDs deben ser mayores que cero.");
 
@@ -1016,9 +986,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}/roles")]
         public async Task<IActionResult> ObtenerRolesDelUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 
@@ -1059,9 +1026,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}/permisos")]
         public async Task<IActionResult> ObtenerPermisosDelUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 
