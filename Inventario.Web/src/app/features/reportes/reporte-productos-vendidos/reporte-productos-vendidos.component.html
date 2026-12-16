@@ -1,0 +1,411 @@
+<div class="products-report">
+  @if (!puedeVerReportes()) {
+    <div class="alert alert-warning" role="alert">
+      No tenés permisos para consultar este reporte.
+    </div>
+  } @else {
+    <section class="filter-panel">
+      <div class="panel-heading">
+        <h3>Filtros del ranking</h3>
+
+        <p>
+          Seleccioná el período y la cantidad de productos
+          que deseás consultar.
+        </p>
+      </div>
+
+      <form
+        class="filter-form"
+        (ngSubmit)="consultarReporte()"
+        novalidate
+      >
+        <div class="form-field">
+          <label for="productos-desde">Desde</label>
+
+          <input
+            id="productos-desde"
+            name="desde"
+            type="date"
+            [ngModel]="desde()"
+            (ngModelChange)="actualizarDesde($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="productos-hasta">Hasta</label>
+
+          <input
+            id="productos-hasta"
+            name="hasta"
+            type="date"
+            [ngModel]="hasta()"
+            (ngModelChange)="actualizarHasta($event)"
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="form-field limit-field">
+          <label for="productos-limite">
+            Cantidad de productos
+          </label>
+
+          <select
+            id="productos-limite"
+            name="limite"
+            [ngModel]="limite()"
+            (ngModelChange)="actualizarLimite($event)"
+            [disabled]="isLoading()"
+          >
+            @for (opcion of opcionesLimite; track opcion) {
+              <option [ngValue]="opcion">
+                Top {{ opcion }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="isLoading()"
+            (click)="restablecerFiltros()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+
+            Restablecer
+          </button>
+
+          <button
+            type="submit"
+            class="button button-primary"
+            [disabled]="isLoading()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-4-4"/>
+            </svg>
+
+            {{ isLoading() ? 'Consultando...' : 'Consultar' }}
+          </button>
+        </div>
+      </form>
+
+      <p class="filter-hint">
+        Período máximo de 366 días. Ambas fechas están
+        incluidas en la consulta. Fechas en UTC.
+      </p>
+
+      @if (errorValidacion()) {
+        <div class="validation-error" role="alert">
+          {{ errorValidacion() }}
+        </div>
+      }
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          ×
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-panel" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+
+        Generando ranking de productos...
+      </div>
+    } @else if (resultado()) {
+      @if (filtrosConsultados(); as filtros) {
+        <div class="period-information">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M16 3v4M8 3v4M3 10h18"/>
+          </svg>
+
+          <span>
+            Período consultado:
+
+            <strong>
+              {{ formatearFecha(filtros.desde) }}
+              al
+              {{ formatearFecha(filtros.hasta) }}
+            </strong>
+          </span>
+
+          <span class="data-badge">
+            Top {{ filtros.limite }}
+          </span>
+        </div>
+      }
+
+      @if (filtrosModificados()) {
+        <div class="alert alert-warning" role="status">
+          Los filtros fueron modificados. Presioná Consultar
+          para actualizar los resultados.
+        </div>
+      }
+
+      <div class="stats-grid">
+        <article class="stat-card stat-products">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+              <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Productos en el ranking</span>
+
+            <strong>
+              {{ formatearCantidad(cantidadProductos()) }}
+            </strong>
+          </div>
+        </article>
+
+        <article class="stat-card stat-total">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="6" width="18" height="12" rx="2"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M6 12h1M17 12h1"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Importe vendido del ranking</span>
+
+            <strong>
+              {{ formatearMoneda(totalVendido()) }}
+            </strong>
+          </div>
+        </article>
+
+        <article class="stat-card stat-leader">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3h8v7a4 4 0 0 1-8 0V3Z"/>
+              <path d="M8 5H4v2a4 4 0 0 0 4 4M16 5h4v2a4 4 0 0 1-4 4"/>
+              <path d="M12 14v5M8 21h8"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Producto más vendido</span>
+
+            @if (productoLider(); as producto) {
+              <strong class="leader-name">
+                {{ producto.nombre }}
+              </strong>
+
+              <small>
+                Cantidad:
+                {{ formatearCantidad(producto.cantidadVendida) }}
+              </small>
+            } @else {
+              <strong>Sin datos</strong>
+            }
+          </div>
+        </article>
+      </div>
+
+      <section class="data-panel">
+        <div class="panel-heading data-heading">
+          <div>
+            <h3>Productos con mayor demanda</h3>
+
+            <p>
+              Los primeros 10 productos según cantidad vendida.
+            </p>
+          </div>
+
+          <span class="data-badge">
+            {{ productosGrafico().length }} productos
+          </span>
+        </div>
+
+        @if (hayProductos()) {
+          <div class="chart-container">
+            @for (
+              producto of productosGrafico();
+              track producto.productoId
+            ) {
+              <div class="chart-row">
+                <span
+                  class="ranking-position"
+                  [class.first-position]="producto.posicion === 1"
+                >
+                  {{ producto.posicion }}
+                </span>
+
+                <div class="chart-product">
+                  <strong>{{ producto.nombre }}</strong>
+
+                  <small>
+                    {{ producto.codigoSku || 'Sin SKU' }}
+                  </small>
+                </div>
+
+                <div class="chart-track" aria-hidden="true">
+                  <div
+                    class="chart-bar"
+                    [style.width.%]="producto.porcentaje"
+                  ></div>
+                </div>
+
+                <strong class="chart-value">
+                  {{ formatearCantidad(producto.cantidadVendida) }}
+                </strong>
+              </div>
+            }
+          </div>
+
+          <p class="chart-note">
+            El ranking compara cantidades numéricas de productos
+            que pueden utilizar diferentes unidades de medida.
+          </p>
+        } @else {
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3v18h18M8 17v-3M13 17V9M18 17v-6"/>
+            </svg>
+
+            <h4>No hay productos vendidos</h4>
+
+            <p>
+              No se encontraron productos vendidos en ventas
+              confirmadas durante el período seleccionado.
+            </p>
+          </div>
+        }
+      </section>
+
+      <section class="data-panel">
+        <div class="panel-heading data-heading">
+          <div>
+            <h3>Ranking de productos</h3>
+
+            <p>
+              Detalle de cantidades e importes vendidos.
+            </p>
+          </div>
+
+          <span class="data-badge">
+            {{ productos().length }} registros
+          </span>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Posición</th>
+                <th scope="col">Producto</th>
+                <th scope="col">SKU</th>
+
+                <th scope="col" class="align-right">
+                  Cantidad vendida
+                </th>
+
+                <th scope="col" class="align-right">
+                  Ventas
+                </th>
+
+                <th scope="col" class="align-right">
+                  Importe total
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (
+                producto of productos();
+                track producto.productoId;
+                let indice = $index
+              ) {
+                <tr>
+                  <td>
+                    <span
+                      class="ranking-position"
+                      [class.first-position]="indice === 0"
+                    >
+                      {{ indice + 1 }}
+                    </span>
+                  </td>
+
+                  <td class="product-name">
+                    {{ producto.nombre }}
+                  </td>
+
+                  <td class="sku">
+                    {{ producto.codigoSku || 'Sin SKU' }}
+                  </td>
+
+                  <td class="align-right">
+                    {{
+                      formatearCantidad(
+                        producto.cantidadVendida
+                      )
+                    }}
+                  </td>
+
+                  <td class="align-right">
+                    {{
+                      formatearCantidad(
+                        producto.cantidadVentas
+                      )
+                    }}
+                  </td>
+
+                  <td class="align-right amount">
+                    {{ formatearMoneda(producto.totalVendido) }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-table">
+                    No hay productos para mostrar.
+                  </td>
+                </tr>
+              }
+            </tbody>
+
+            <tfoot>
+              <tr>
+                <th colspan="5" scope="row">
+                  Total del ranking
+                </th>
+
+                <td class="align-right amount">
+                  {{ formatearMoneda(totalVendido()) }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    } @else if (!errorMessage()) {
+      <div class="empty-state">
+        <h4>Consultá un período</h4>
+
+        <p>
+          Seleccioná los filtros para generar el ranking.
+        </p>
+      </div>
+    }
+  }
+</div>

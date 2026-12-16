@@ -1,0 +1,405 @@
+<div class="valuation-report">
+  @if (!puedeVerReportes()) {
+    <div class="alert alert-warning" role="alert">
+      No tenés permisos para consultar este reporte.
+    </div>
+  } @else {
+    <section class="information-panel">
+      <div class="information-heading">
+        <div class="panel-heading">
+          <h3>Valor actual del inventario</h3>
+
+          <p>
+            Consultá la valorización de las existencias
+            y su distribución según el estado de los productos.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="button button-secondary"
+          (click)="actualizarReporte()"
+          [disabled]="isLoading()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 7v5h-5M4 17v-5h5"/>
+            <path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/>
+          </svg>
+
+          {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+        </button>
+      </div>
+
+      <div class="information-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+
+        <span>
+          La valorización se calcula multiplicando el stock
+          actual por el precio de venta de cada producto.
+          No representa el costo de adquisición.
+        </span>
+      </div>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          ×
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-panel" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+
+        Calculando valorización del inventario...
+      </div>
+    } @else if (resultado()) {
+      <div class="update-information">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
+        </svg>
+
+        <span>
+          Última consulta:
+
+          <strong>
+            {{ formatearFecha(fechaConsulta()) }}
+          </strong>
+        </span>
+      </div>
+
+      <section class="valuation-hero">
+        <div class="hero-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="12" rx="2"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M6 12h1M17 12h1"/>
+          </svg>
+        </div>
+
+        <div class="hero-content">
+          <span>Valorización total del inventario</span>
+
+          <strong>
+            {{ formatearMoneda(valorizacionTotal()) }}
+          </strong>
+
+          <small>
+            Valor de las existencias a precio de venta.
+          </small>
+        </div>
+
+        <span class="currency-badge">ARS</span>
+      </section>
+
+      <div class="stats-grid">
+        <article class="stat-card stat-products">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+              <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Total de productos</span>
+
+            <strong>
+              {{ formatearNumero(cantidadProductos()) }}
+            </strong>
+
+            <small>Activos e inactivos</small>
+          </div>
+        </article>
+
+        <article class="stat-card stat-in-stock">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m8 12 3 3 5-6"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Productos con stock</span>
+
+            <strong>
+              {{ formatearNumero(productosConStock()) }}
+            </strong>
+
+            <small>
+              {{
+                formatearPorcentaje(
+                  porcentajeProductosConStock()
+                )
+              }} del total
+            </small>
+          </div>
+        </article>
+
+        <article class="stat-card stat-out-of-stock">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 9 6 6M15 9l-6 6"/>
+            </svg>
+          </div>
+
+          <div class="stat-content">
+            <span>Productos sin stock</span>
+
+            <strong>
+              {{ formatearNumero(productosSinStock()) }}
+            </strong>
+
+            <small>
+              {{
+                formatearPorcentaje(
+                  porcentajeProductosSinStock()
+                )
+              }} del total
+            </small>
+          </div>
+        </article>
+      </div>
+
+      <div class="distribution-grid">
+        <section class="data-panel">
+          <div class="data-heading">
+            <div class="panel-heading">
+              <h3>Distribución de la valorización</h3>
+
+              <p>
+                Participación de los productos activos
+                e inactivos en el valor total.
+              </p>
+            </div>
+          </div>
+
+          <div class="distribution-content">
+            @if (hayValorizacion()) {
+              <div
+                class="distribution-track"
+                aria-hidden="true"
+              >
+                <div
+                  class="distribution-segment segment-active"
+                  [style.width.%]="porcentajeActivos()"
+                ></div>
+
+                <div
+                  class="distribution-segment segment-inactive"
+                  [style.width.%]="porcentajeInactivos()"
+                ></div>
+              </div>
+            } @else {
+              <div class="empty-distribution">
+                No hay valorización disponible.
+              </div>
+            }
+
+            @for (
+              elemento of distribucionValorizacion();
+              track elemento.estado
+            ) {
+              <div class="distribution-item">
+                <div class="distribution-label">
+                  <span
+                    class="legend-dot"
+                    [class.dot-active]="elemento.clase === 'active'"
+                    [class.dot-inactive]="elemento.clase === 'inactive'"
+                  ></span>
+
+                  <div>
+                    <strong>{{ elemento.estado }}</strong>
+
+                    <small>
+                      {{ formatearNumero(elemento.cantidad) }}
+                      productos
+                    </small>
+                  </div>
+                </div>
+
+                <div class="distribution-value">
+                  <strong>
+                    {{ formatearMoneda(elemento.valorizacion) }}
+                  </strong>
+
+                  <small>
+                    {{ formatearPorcentaje(elemento.porcentaje) }}
+                  </small>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="data-panel">
+          <div class="data-heading">
+            <div class="panel-heading">
+              <h3>Disponibilidad de productos</h3>
+
+              <p>
+                Distribución de productos según existencias.
+              </p>
+            </div>
+          </div>
+
+          <div class="availability-content">
+            <div
+              class="availability-chart"
+              [style.--stock-percentage]="porcentajeProductosConStock() + '%'"
+              [class.empty-chart]="cantidadProductos() === 0"
+              aria-hidden="true"
+            >
+              <div class="chart-center">
+                <strong>
+                  {{
+                    formatearPorcentaje(
+                      porcentajeProductosConStock()
+                    )
+                  }}
+                </strong>
+
+                <small>Con stock</small>
+              </div>
+            </div>
+
+            <div class="availability-legend">
+              <div class="availability-item">
+                <span class="legend-dot dot-stock"></span>
+
+                <span>Con stock</span>
+
+                <strong>
+                  {{ formatearNumero(productosConStock()) }}
+                </strong>
+              </div>
+
+              <div class="availability-item">
+                <span class="legend-dot dot-no-stock"></span>
+
+                <span>Sin stock</span>
+
+                <strong>
+                  {{ formatearNumero(productosSinStock()) }}
+                </strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="data-panel">
+        <div class="data-heading">
+          <div class="panel-heading">
+            <h3>Detalle de valorización</h3>
+
+            <p>
+              Resumen del inventario por estado del producto.
+            </p>
+          </div>
+
+          <span class="data-badge">Estado actual</span>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Estado</th>
+
+                <th scope="col" class="align-right">
+                  Productos
+                </th>
+
+                <th scope="col" class="align-right">
+                  Valorización
+                </th>
+
+                <th scope="col" class="align-right">
+                  Participación
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (
+                elemento of distribucionValorizacion();
+                track elemento.estado
+              ) {
+                <tr>
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-active]="elemento.clase === 'active'"
+                      [class.status-inactive]="elemento.clase === 'inactive'"
+                    >
+                      <span class="status-dot"></span>
+                      {{ elemento.estado }}
+                    </span>
+                  </td>
+
+                  <td class="align-right">
+                    {{ formatearNumero(elemento.cantidad) }}
+                  </td>
+
+                  <td class="align-right amount">
+                    {{ formatearMoneda(elemento.valorizacion) }}
+                  </td>
+
+                  <td class="align-right">
+                    {{ formatearPorcentaje(elemento.porcentaje) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+
+            <tfoot>
+              <tr>
+                <th scope="row">Total general</th>
+
+                <td class="align-right">
+                  {{ formatearNumero(cantidadProductos()) }}
+                </td>
+
+                <td class="align-right amount">
+                  {{ formatearMoneda(valorizacionTotal()) }}
+                </td>
+
+                <td class="align-right">
+                  {{
+                    formatearPorcentaje(
+                      hayValorizacion() ? 100 : 0
+                    )
+                  }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    } @else if (!errorMessage()) {
+      <div class="empty-state">
+        <h4>No hay información disponible</h4>
+
+        <p>
+          Presioná Actualizar para consultar el inventario.
+        </p>
+      </div>
+    }
+  }
+</div>

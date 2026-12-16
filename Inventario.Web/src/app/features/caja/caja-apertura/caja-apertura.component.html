@@ -1,0 +1,183 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="apertura-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <div class="modal-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <path d="M21 10h-6a2 2 0 0 0 0 4h6"/>
+          <path d="M16 12h.01"/>
+        </svg>
+      </div>
+
+      <div>
+        <h2 id="apertura-titulo">Abrir caja</h2>
+        <p>Registrá el efectivo inicial de la jornada.</p>
+      </div>
+    </header>
+
+    <form
+      novalidate
+      [attr.aria-busy]="isSaving()"
+      (ngSubmit)="guardar()"
+    >
+      <div class="modal-body">
+        @if (!puedeGestionarCaja()) {
+          <div class="error-message" role="alert">
+            No tenés permisos para abrir caja.
+          </div>
+        }
+
+        @if (errorMessage()) {
+          <div class="error-message" role="alert">
+            <span>{{ errorMessage() }}</span>
+
+            <button
+              type="button"
+              class="message-close"
+              aria-label="Cerrar mensaje de error"
+              (click)="cerrarMensajeError()"
+            >
+              ×
+            </button>
+          </div>
+        }
+
+        <div class="information-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 7h.01"/>
+          </svg>
+
+          <div>
+            <strong>Apertura de caja</strong>
+            <p>
+              El monto inicial corresponde al dinero en efectivo
+              disponible al comenzar las operaciones.
+              Solo puede existir una caja abierta a la vez.
+            </p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="monto-inicial">
+            Monto inicial <span class="required">*</span>
+          </label>
+
+          <div
+            class="currency-input"
+            [class.input-invalid]="
+              intentoEnvio() && errorMontoInicial()
+            "
+          >
+            <span>$</span>
+
+            <input
+              id="monto-inicial"
+              name="montoInicial"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0,00"
+              cdkFocusInitial
+              required
+              [disabled]="
+                isSaving() || !puedeGestionarCaja()
+              "
+              [ngModel]="montoInicial()"
+              (ngModelChange)="actualizarMontoInicial($event)"
+              [attr.aria-invalid]="
+                intentoEnvio() && !!errorMontoInicial()
+              "
+              aria-describedby="monto-inicial-ayuda"
+            />
+          </div>
+
+          @if (intentoEnvio() && errorMontoInicial()) {
+            <small class="field-error" id="monto-inicial-ayuda">
+              {{ errorMontoInicial() }}
+            </small>
+          } @else {
+            <small class="field-help" id="monto-inicial-ayuda">
+              Podés abrir la caja con un monto inicial de cero.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="observaciones">
+            Observaciones
+            <span class="optional">(opcional)</span>
+          </label>
+
+          <textarea
+            id="observaciones"
+            name="observaciones"
+            rows="4"
+            maxlength="500"
+            placeholder="Ingresá una observación sobre la apertura..."
+            [disabled]="
+              isSaving() || !puedeGestionarCaja()
+            "
+            [ngModel]="observaciones()"
+            (ngModelChange)="actualizarObservaciones($event)"
+            [class.input-invalid]="!!errorObservaciones()"
+          ></textarea>
+
+          <div class="field-footer">
+            @if (errorObservaciones()) {
+              <small class="field-error">
+                {{ errorObservaciones() }}
+              </small>
+            } @else {
+              <small class="field-help">
+                Información adicional de la apertura.
+              </small>
+            }
+
+            <small class="character-count">
+              {{ observaciones().length }}/500
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="button button-secondary"
+          [disabled]="isSaving()"
+          (click)="cancelar()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="
+            isSaving() || !puedeGestionarCaja()
+          "
+        >
+          @if (isSaving()) {
+            <span class="spinner"></span>
+            Abriendo caja...
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m8 12 3 3 5-6"/>
+            </svg>
+
+            Abrir caja
+          }
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using Inventario.Api.Data;
 using Inventario.Api.DTOs;
 using Inventario.Api.Models;
@@ -816,6 +816,78 @@ namespace Inventario.Api.Controllers
                     totalCompra = compra.Total
                 });
             });
+        }
+
+        [Permiso(Permisos.ComprasGestionar)]
+        [HttpGet("proveedores")]
+        public async Task<IActionResult> ObtenerProveedoresCompra()
+        {
+            var proveedores = await _context.Proveedores
+                .AsNoTracking()
+                .Where(p => p.Activo)
+                .OrderBy(p => p.RazonSocial)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.RazonSocial,
+                    p.Cuit,
+                    p.Activo
+                })
+                .ToListAsync();
+
+            return Ok(proveedores);
+        }
+        [Permiso(Permisos.ComprasGestionar)]
+        [HttpGet("proveedores/{proveedorId:int}/productos")]
+        public async Task<IActionResult> ObtenerProductosCompra(
+    int proveedorId)
+        {
+            if (proveedorId <= 0)
+                return BadRequest(
+                    "El ID del proveedor debe ser mayor que cero.");
+
+            var proveedor = await _context.Proveedores
+                .AsNoTracking()
+                .Where(p => p.Id == proveedorId)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Activo
+                })
+                .FirstOrDefaultAsync();
+
+            if (proveedor == null)
+                return NotFound("Proveedor no encontrado.");
+
+            if (!proveedor.Activo)
+                return Conflict("El proveedor está inactivo.");
+
+            var productos = await _context.ProductoProveedores
+                .AsNoTracking()
+                .Where(pp =>
+                    pp.ProveedorId == proveedorId &&
+                    pp.Producto.Activo)
+                .OrderBy(pp => pp.Producto.Nombre)
+                .Select(pp => new
+                {
+                    pp.Producto.Id,
+                    pp.Producto.Nombre,
+                    pp.Producto.CodigoSku,
+                    pp.Producto.Stock,
+                    pp.Producto.Activo,
+                    UnidadMedida = pp.Producto.UnidadMedida != null
+                        ? pp.Producto.UnidadMedida.Nombre
+                        : null,
+                    Abreviatura = pp.Producto.UnidadMedida != null
+                        ? pp.Producto.UnidadMedida.Abreviatura
+                        : null,
+                    PermiteFracciones =
+                        pp.Producto.UnidadMedida != null &&
+                        pp.Producto.UnidadMedida.PermiteFracciones
+                })
+                .ToListAsync();
+
+            return Ok(productos);
         }
     }
 }

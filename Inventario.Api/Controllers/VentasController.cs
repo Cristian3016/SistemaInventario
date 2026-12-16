@@ -821,5 +821,51 @@ namespace Inventario.Api.Controllers
                 });
             });
         }
+        [Permiso(Permisos.VentasGestionar)]
+        [HttpGet("clientes")]
+        public async Task<IActionResult> ObtenerClientesVenta()
+        {
+            var clientes = await _context.Clientes
+                .AsNoTracking()
+                .Where(c => c.Activo)
+                .OrderBy(c => c.NombreRazonSocial)
+                .ThenBy(c => c.Id)
+                .Select(c => new
+                {
+                    c.Id,
+                    c.NombreRazonSocial,
+                    c.NumeroDocumento
+                })
+                .ToListAsync();
+
+            return Ok(clientes);
+        }
+        [Permiso(Permisos.VentasGestionar)]
+        [Permiso(Permisos.VentasGestionar)]
+        [HttpGet("productos")]
+        public async Task<IActionResult> ObtenerProductosVenta()
+        {
+            var productos = await _context.Productos
+                .AsNoTracking()
+                .Where(p => p.Activo)
+                .OrderBy(p => p.Nombre)
+                .ThenBy(p => p.Id)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Nombre,
+                    p.CodigoSku,
+                    p.Precio,
+                    p.Stock,
+                    UnidadMedida = p.UnidadMedida != null
+                        ? p.UnidadMedida.Nombre
+                        : null,
+                    PermiteFracciones = p.UnidadMedida != null &&
+                        p.UnidadMedida.PermiteFracciones
+                })
+                .ToListAsync();
+
+            return Ok(productos);
+        }
     }
 }

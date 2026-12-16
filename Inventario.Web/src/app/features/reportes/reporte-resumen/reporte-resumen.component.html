@@ -1,0 +1,382 @@
+<div class="summary-page">
+  @if (!puedeVerReportes()) {
+    <div class="feedback-error" role="alert">
+      No tenés permisos para consultar reportes.
+    </div>
+  } @else {
+    <div class="summary-toolbar">
+      <div class="query-information">
+        <span>Información acumulada del negocio</span>
+
+        @if (resumen(); as datos) {
+          <small>
+            Última consulta:
+            {{ formatearFecha(datos.fechaConsultaUtc) }}
+          </small>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="button button-secondary"
+        [disabled]="isLoading()"
+        (click)="cargarResumen()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5"/>
+          <path d="M6 7a8 8 0 0 1 13-1l1 6M4 12l1 6a8 8 0 0 0 13-1"/>
+        </svg>
+
+        {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="feedback-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="message-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          ×
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status">
+        <span class="spinner"></span>
+        Cargando resumen general...
+      </div>
+    } @else if (!errorCarga() && resumen()) {
+      <section class="report-section">
+        <div class="section-heading">
+          <h4>Indicadores comerciales</h4>
+          <p>Importes acumulados de operaciones confirmadas.</p>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card stat-green">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 3h3l3 12h11l3-8H6"/>
+                <circle cx="9" cy="20" r="1"/>
+                <circle cx="19" cy="20" r="1"/>
+              </svg>
+            </div>
+
+            <div class="stat-information">
+              <span>Total de ventas</span>
+
+              <strong>
+                {{ formatearMoneda(totalVentas()) }}
+              </strong>
+
+              <small>
+                {{ formatearNumero(cantidadVentas()) }}
+                ventas confirmadas
+              </small>
+            </div>
+          </article>
+
+          <article class="stat-card stat-blue">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/>
+                <circle cx="6" cy="18" r="2"/>
+                <circle cx="18" cy="18" r="2"/>
+              </svg>
+            </div>
+
+            <div class="stat-information">
+              <span>Total de compras</span>
+
+              <strong>
+                {{ formatearMoneda(totalCompras()) }}
+              </strong>
+
+              <small>
+                {{ formatearNumero(cantidadCompras()) }}
+                compras confirmadas
+              </small>
+            </div>
+          </article>
+
+          <article class="stat-card stat-teal">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2"/>
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M6 12h.01M18 12h.01"/>
+              </svg>
+            </div>
+
+            <div class="stat-information">
+              <span>Total cobrado</span>
+
+              <strong>
+                {{ formatearMoneda(totalCobrado()) }}
+              </strong>
+
+              <small>Importe de cobros registrados</small>
+            </div>
+          </article>
+
+          <article class="stat-card stat-amber">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 2"/>
+              </svg>
+            </div>
+
+            <div class="stat-information">
+              <span>Saldo pendiente</span>
+
+              <strong>
+                {{ formatearMoneda(saldoPendiente()) }}
+              </strong>
+
+              <small>Importe pendiente de cobro</small>
+            </div>
+          </article>
+        </div>
+
+        <div class="progress-panel">
+          <div class="progress-heading">
+            <span>Porcentaje de ventas cobradas</span>
+
+            <strong>
+              {{ formatearPorcentaje(porcentajeCobrado()) }}
+            </strong>
+          </div>
+
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-label="Porcentaje de ventas cobradas"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="porcentajeCobrado()"
+          >
+            <div
+              class="progress-fill progress-green"
+              [style.width.%]="porcentajeCobrado()"
+            ></div>
+          </div>
+
+          <div class="progress-labels">
+            <span>
+              Cobrado: {{ formatearMoneda(totalCobrado()) }}
+            </span>
+
+            <span>
+              Pendiente: {{ formatearMoneda(saldoPendiente()) }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="report-section">
+        <div class="section-heading">
+          <h4>Situación del inventario</h4>
+          <p>Disponibilidad y estado actual de los productos.</p>
+        </div>
+
+        <div class="inventory-grid">
+          <article class="inventory-card">
+            <div class="inventory-heading">
+              <span>Total de productos</span>
+
+              <strong>
+                {{ formatearNumero(totalProductos()) }}
+              </strong>
+            </div>
+
+            <div class="information-row">
+              <span>Activos</span>
+
+              <strong class="text-green">
+                {{ formatearNumero(productosActivos()) }}
+              </strong>
+            </div>
+
+            <div class="information-row">
+              <span>Inactivos</span>
+
+              <strong>
+                {{ formatearNumero(productosInactivos()) }}
+              </strong>
+            </div>
+
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-label="Porcentaje de productos activos"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="porcentajeProductosActivos()"
+            >
+              <div
+                class="progress-fill progress-green"
+                [style.width.%]="porcentajeProductosActivos()"
+              ></div>
+            </div>
+
+            <small class="progress-caption">
+              {{ formatearPorcentaje(porcentajeProductosActivos()) }}
+              de productos activos
+            </small>
+          </article>
+
+          <article class="inventory-card">
+            <div class="inventory-heading">
+              <span>Disponibilidad de stock</span>
+
+              <strong class="text-amber">
+                {{ formatearNumero(productosStockBajo()) }}
+              </strong>
+            </div>
+
+            <div class="information-row">
+              <span>Stock suficiente</span>
+
+              <strong class="text-green">
+                {{ formatearNumero(productosStockSuficiente()) }}
+              </strong>
+            </div>
+
+            <div class="information-row">
+              <span>Stock bajo, incluido sin stock</span>
+
+              <strong class="text-amber">
+                {{ formatearNumero(productosStockBajo()) }}
+              </strong>
+            </div>
+
+            <div class="information-row">
+              <span>Sin stock</span>
+
+              <strong class="text-red">
+                {{ formatearNumero(productosSinStock()) }}
+              </strong>
+            </div>
+
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-label="Porcentaje de productos con stock bajo"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="porcentajeStockBajo()"
+            >
+              <div
+                class="progress-fill progress-amber"
+                [style.width.%]="porcentajeStockBajo()"
+              ></div>
+            </div>
+
+            <small class="progress-caption">
+              {{ formatearPorcentaje(porcentajeStockBajo()) }}
+              de los productos activos requiere reposición
+            </small>
+          </article>
+        </div>
+      </section>
+
+      <section class="report-section">
+        <div class="section-heading">
+          <h4>Clientes y proveedores</h4>
+          <p>Registros activos del sistema.</p>
+        </div>
+
+        <div class="contacts-grid">
+          <article class="stat-card stat-blue">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M2 21v-3a7 7 0 0 1 14 0v3M17 3a4 4 0 0 1 0 8M18 14a6 6 0 0 1 4 6"/>
+              </svg>
+            </div>
+
+            <div class="stat-information">
+              <span>Clientes activos</span>
+
+              <strong>
+                {{ formatearNumero(clientesActivos()) }}
+              </strong>
+            </div>
+          </article>
+
+          <article class="stat-card stat-teal">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="1"/>
+                <path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1"/>
+              </svg>
+            </div>
+
+            <div class="stat-information">
+              <span>Proveedores activos</span>
+
+              <strong>
+                {{ formatearNumero(proveedoresActivos()) }}
+              </strong>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="report-section">
+        <div class="section-heading">
+          <h4>Estado actual de caja</h4>
+          <p>Información de la jornada de caja.</p>
+        </div>
+
+        <div
+          class="cash-status"
+          [class.cash-open]="hayCajaAbierta()"
+          [class.cash-closed]="!hayCajaAbierta()"
+        >
+          <div class="cash-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="M21 10h-6a2 2 0 0 0 0 4h6M16 12h.01"/>
+            </svg>
+          </div>
+
+          <div class="cash-information">
+            @if (cajaAbierta(); as caja) {
+              <div class="cash-heading">
+                <strong>Caja #{{ caja.id }}</strong>
+
+                <span class="status-badge">Abierta</span>
+              </div>
+
+              <p>
+                Apertura: {{ formatearFecha(caja.fechaApertura) }}
+              </p>
+
+              <p>
+                Monto inicial:
+                <strong>
+                  {{ formatearMoneda(caja.montoInicial) }}
+                </strong>
+              </p>
+            } @else {
+              <div class="cash-heading">
+                <strong>No hay una caja abierta</strong>
+                <span class="status-badge">Cerrada</span>
+              </div>
+
+              <p>No existe una jornada de caja activa.</p>
+            }
+          </div>
+        </div>
+      </section>
+    }
+  }
+</div>

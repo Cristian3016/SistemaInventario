@@ -1,0 +1,122 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="usuario-detalle-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <h2 id="usuario-detalle-titulo">
+        Detalle del usuario
+      </h2>
+
+      <p>Consultá la información de la cuenta seleccionada.</p>
+    </header>
+
+    <div class="modal-body">
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Cargando información del usuario...</p>
+        </div>
+      } @else if (errorMessage(); as error) {
+        <div class="error-state" role="alert">
+          <p>{{ error }}</p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cargarUsuario()"
+          >
+            Reintentar
+          </button>
+        </div>
+      } @else if (usuario(); as datos) {
+        <div class="user-summary">
+          <div class="user-avatar" aria-hidden="true">
+            {{ iniciales() }}
+          </div>
+
+          <div class="user-information">
+            <h3>{{ nombreCompleto() }}</h3>
+            <span>{{ datos.nombreUsuario }}</span>
+          </div>
+
+          <span
+            class="status-badge"
+            [class.status-badge--active]="datos.activo"
+            [class.status-badge--inactive]="!datos.activo"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            {{ datos.activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+
+        <section class="detail-section">
+          <h3>Información personal</h3>
+
+          <dl class="detail-grid">
+            <div class="detail-item">
+              <dt>ID del usuario</dt>
+              <dd>#{{ datos.id }}</dd>
+            </div>
+
+            <div class="detail-item">
+              <dt>Nombre de usuario</dt>
+              <dd>{{ datos.nombreUsuario }}</dd>
+            </div>
+
+            <div class="detail-item">
+              <dt>Nombre</dt>
+              <dd>{{ datos.nombre }}</dd>
+            </div>
+
+            <div class="detail-item">
+              <dt>Apellido</dt>
+              <dd>{{ datos.apellido }}</dd>
+            </div>
+
+            <div class="detail-item full-width">
+              <dt>Correo electrónico</dt>
+              <dd>{{ datos.email }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="detail-section">
+          <h3>Información de la cuenta</h3>
+
+          <dl class="detail-grid">
+            <div class="detail-item">
+              <dt>Estado</dt>
+              <dd>{{ datos.activo ? 'Activo' : 'Inactivo' }}</dd>
+            </div>
+
+            <div class="detail-item">
+              <dt>Fecha de creación</dt>
+              <dd>{{ formatearFecha(datos.fechaCreacion) }}</dd>
+            </div>
+
+            <div class="detail-item full-width">
+              <dt>Último acceso</dt>
+              <dd>{{ formatearFecha(datos.ultimoAcceso) }}</dd>
+            </div>
+          </dl>
+        </section>
+      }
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="cerrar()"
+        cdkFocusInitial
+      >
+        Cerrar
+      </button>
+    </footer>
+  </section>
+</div>

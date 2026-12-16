@@ -1,0 +1,405 @@
+<section class="auditoria-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <h1>Auditoría</h1>
+      <p>Consultá el historial de operaciones realizadas en el sistema.</p>
+    </div>
+
+    @if (puedeAcceder()) {
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="isLoading()"
+          (click)="cargarAuditorias()"
+        >
+          {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (puedeAcceder()) {
+    <section class="stats-grid" aria-label="Resumen de auditoría">
+      <article class="stat-card">
+        <span class="stat-label">Total de registros</span>
+        <strong class="stat-value">
+          {{ respuesta() ? totalRegistros() : '—' }}
+        </strong>
+        <span class="stat-description">
+          {{ tieneFiltrosAplicados()
+            ? 'Registros que coinciden con los filtros'
+            : 'Operaciones registradas' }}
+        </span>
+      </article>
+
+      <article class="stat-card stat-card--info">
+        <span class="stat-label">Página actual</span>
+        <strong class="stat-value">{{ paginaActual() }}</strong>
+        <span class="stat-description">Página seleccionada</span>
+      </article>
+
+      <article class="stat-card stat-card--accent">
+        <span class="stat-label">Total de páginas</span>
+        <strong class="stat-value">
+          {{ respuesta() ? totalPaginas() : '—' }}
+        </strong>
+        <span class="stat-description">
+          {{ tamanoPagina() }} registros por página
+        </span>
+      </article>
+    </section>
+
+    <section class="content-card filters-card">
+      <div class="content-header">
+        <div>
+          <h2>Filtros de búsqueda</h2>
+          <p>Filtrá las operaciones registradas en el sistema.</p>
+        </div>
+
+        @if (tieneFiltrosAplicados()) {
+          <span class="filter-badge">Filtros aplicados</span>
+        }
+      </div>
+
+      <form
+        class="filters-form"
+        (ngSubmit)="aplicarFiltros()"
+        novalidate
+      >
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label for="usuarioId">ID del usuario</label>
+            <input
+              id="usuarioId"
+              name="usuarioId"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="Ej. 2"
+              [(ngModel)]="filtros.usuarioId"
+              [disabled]="isLoading()"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label for="accion">Acción</label>
+            <input
+              id="accion"
+              name="accion"
+              type="text"
+              maxlength="100"
+              placeholder="Ej. INICIAR_SESION"
+              [(ngModel)]="filtros.accion"
+              [disabled]="isLoading()"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label for="entidad">Entidad</label>
+            <input
+              id="entidad"
+              name="entidad"
+              type="text"
+              maxlength="100"
+              placeholder="Ej. Usuario"
+              [(ngModel)]="filtros.entidad"
+              [disabled]="isLoading()"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label for="entidadId">ID de la entidad</label>
+            <input
+              id="entidadId"
+              name="entidadId"
+              type="text"
+              maxlength="100"
+              placeholder="Identificador exacto"
+              [(ngModel)]="filtros.entidadId"
+              [disabled]="isLoading()"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label for="desde">Fecha desde</label>
+            <input
+              id="desde"
+              name="desde"
+              type="date"
+              [(ngModel)]="filtros.desde"
+              [disabled]="isLoading()"
+            />
+          </div>
+
+          <div class="filter-group">
+            <label for="hasta">Fecha hasta</label>
+            <input
+              id="hasta"
+              name="hasta"
+              type="date"
+              [(ngModel)]="filtros.hasta"
+              [disabled]="isLoading()"
+            />
+          </div>
+        </div>
+
+        @if (errorFiltros(); as error) {
+          <div class="alert alert-error" role="alert">
+            {{ error }}
+          </div>
+        }
+
+        <div class="filter-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="isLoading()"
+            (click)="limpiarFiltros()"
+          >
+            Limpiar filtros
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="isLoading()"
+          >
+            Buscar
+          </button>
+        </div>
+      </form>
+    </section>
+
+    @if (errorMessage(); as error) {
+      <div class="alert alert-error alert-retry" role="alert">
+        <span>{{ error }}</span>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="isLoading()"
+          (click)="cargarAuditorias()"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+
+    <section class="content-card">
+      <div class="content-header records-header">
+        <div>
+          <h2>Historial de auditoría</h2>
+          <p>Operaciones ordenadas por fecha, de más reciente a más antigua.</p>
+        </div>
+
+        <span class="results-count" aria-live="polite">
+          @if (respuesta()) {
+            {{ totalRegistros() }} resultados
+          } @else {
+            — resultados
+          }
+        </span>
+      </div>
+
+      @if (isLoading() && !respuesta()) {
+        <div class="loading-state" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Cargando registros de auditoría...</p>
+        </div>
+      } @else if (!errorMessage() && registros().length === 0) {
+        <div class="empty-state">
+          <h3>No se encontraron registros</h3>
+          <p>No hay operaciones que coincidan con la búsqueda.</p>
+        </div>
+      } @else if (!errorMessage() && registros().length > 0) {
+        <div class="table-container">
+          <table class="auditoria-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Usuario</th>
+                <th scope="col">Acción</th>
+                <th scope="col">Entidad</th>
+                <th scope="col">ID de entidad</th>
+                <th scope="col">Descripción</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (registro of registros(); track registro.id) {
+                <tr>
+                  <td class="id-cell">#{{ registro.id }}</td>
+
+                  <td>
+                    @if (registro.usuarioId !== null) {
+                      <span class="user-badge">
+                        #{{ registro.usuarioId }}
+                      </span>
+                    } @else {
+                      <span class="muted-text">Sistema</span>
+                    }
+                  </td>
+
+                  <td>
+                    <span
+                      class="action-badge"
+                      [ngClass]="obtenerClaseAccion(registro.accion)"
+                      [title]="registro.accion"
+                    >
+                      {{ formatearAccion(registro.accion) }}
+                    </span>
+                  </td>
+
+                  <td class="entity-cell">
+                    {{ registro.entidad }}
+                  </td>
+
+                  <td>
+                    @if (registro.entidadId) {
+                      <span
+                        class="entity-id"
+                        [title]="registro.entidadId"
+                      >
+                        {{ registro.entidadId }}
+                      </span>
+                    } @else {
+                      <span class="muted-text">—</span>
+                    }
+                  </td>
+
+                  <td class="description-cell">
+                    @if (registro.descripcion) {
+                      <span
+                        class="description-text"
+                        [title]="registro.descripcion"
+                      >
+                        {{ registro.descripcion }}
+                      </span>
+                    } @else {
+                      <span class="muted-text">Sin descripción</span>
+                    }
+                  </td>
+
+    <td class="date-cell">
+  {{ formatearFecha(registro.fechaUtc) }}
+</td>
+
+<td>
+  <button
+    type="button"
+    class="detail-button"
+    [attr.aria-label]="'Ver detalle del registro ' + registro.id"
+    title="Ver detalle"
+    (click)="abrirDetalle(registro)"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+  </button>
+</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <footer class="pagination">
+        <div class="page-size">
+          <label for="tamanoPagina">Registros por página</label>
+
+          <select
+            id="tamanoPagina"
+            [ngModel]="tamanoPagina()"
+            (ngModelChange)="cambiarTamanoPagina($event)"
+            [disabled]="isLoading()"
+          >
+            @for (tamano of tamanosPagina; track tamano) {
+              <option [ngValue]="tamano">{{ tamano }}</option>
+            }
+          </select>
+        </div>
+
+        <span class="pagination-summary" aria-live="polite">
+          {{ primerRegistro() }}–{{ ultimoRegistro() }}
+          de {{ totalRegistros() }} registros
+        </span>
+
+        <nav class="pagination-controls" aria-label="Paginación">
+          <button
+            type="button"
+            class="pagination-button"
+            aria-label="Primera página"
+            title="Primera página"
+            [disabled]="isLoading() || !tienePaginaAnterior()"
+            (click)="irPrimeraPagina()"
+          >
+            «
+          </button>
+
+          <button
+            type="button"
+            class="pagination-button"
+            aria-label="Página anterior"
+            title="Página anterior"
+            [disabled]="isLoading() || !tienePaginaAnterior()"
+            (click)="irPaginaAnterior()"
+          >
+            ‹
+          </button>
+
+          <span class="page-indicator">
+            {{ totalPaginas() > 0 ? paginaActual() : 0 }}
+            / {{ totalPaginas() }}
+          </span>
+
+          <button
+            type="button"
+            class="pagination-button"
+            aria-label="Página siguiente"
+            title="Página siguiente"
+            [disabled]="isLoading() || !tienePaginaSiguiente()"
+            (click)="irPaginaSiguiente()"
+          >
+            ›
+          </button>
+
+          <button
+            type="button"
+            class="pagination-button"
+            aria-label="Última página"
+            title="Última página"
+            [disabled]="isLoading() || !tienePaginaSiguiente()"
+            (click)="irUltimaPagina()"
+          >
+            »
+          </button>
+        </nav>
+      </footer>
+    </section>
+  } @else {
+    <div class="alert alert-error" role="alert">
+      No tenés los permisos necesarios para acceder a este módulo.
+    </div>
+  }
+</section>
+@if (puedeAcceder()) {
+  @if (auditoriaSeleccionada(); as registro) {
+    <app-auditoria-detalle
+      [auditoria]="registro"
+      (cerrar)="cerrarDetalle()"
+    />
+  }
+}

@@ -1,0 +1,508 @@
+
+<section class="ventas-page">
+  <header class="page-header">
+  <div class="page-heading">
+    <span class="page-eyebrow">Gestión comercial</span>
+
+    <h1>Ventas</h1>
+
+    <p>
+      Administrá las ventas realizadas a clientes,
+      la salida de mercadería y los cobros.
+    </p>
+  </div>
+
+  @if (puedeVerVentas()) {
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="actualizarListado()"
+        [disabled]="isLoading() || modalAbierto()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5"/>
+          <path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/>
+        </svg>
+
+        {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+
+      @if (puedeGestionarVentas()) {
+        <button
+          type="button"
+          class="btn btn-primary btn-nueva-venta"
+          (click)="abrirFormulario()"
+          [disabled]="isLoading() || modalAbierto() || errorCarga()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+
+          Nueva venta
+        </button>
+      }
+    </div>
+  }
+</header>
+
+  @if (!puedeVerVentas()) {
+    <div class="alert alert-error" role="alert">
+      No tenés permisos para consultar ventas.
+    </div>
+  } @else {
+    <section
+      class="stats-grid"
+      aria-label="Resumen de ventas"
+    >
+      <article class="stat-card stat-total">
+        <span class="stat-label">
+          Total de ventas
+        </span>
+
+        <strong class="stat-value">
+          {{ totalVentas() }}
+        </strong>
+
+        <span class="stat-description">
+          Ventas registradas
+        </span>
+      </article>
+
+      <article class="stat-card stat-draft">
+        <span class="stat-label">
+          En borrador
+        </span>
+
+        <strong class="stat-value">
+          {{ ventasBorrador() }}
+        </strong>
+
+        <span class="stat-description">
+          Pendientes de confirmación
+        </span>
+      </article>
+
+      <article class="stat-card stat-confirmed">
+        <span class="stat-label">
+          Confirmadas
+        </span>
+
+        <strong class="stat-value">
+          {{ ventasConfirmadas() }}
+        </strong>
+
+        <span class="stat-description">
+          Ventas confirmadas
+        </span>
+      </article>
+
+      <article class="stat-card stat-cancelled">
+        <span class="stat-label">
+          Anuladas
+        </span>
+
+        <strong class="stat-value">
+          {{ ventasAnuladas() }}
+        </strong>
+
+        <span class="stat-description">
+          Operaciones anuladas
+        </span>
+      </article>
+    </section>
+
+    <section
+      class="financial-summary"
+      aria-label="Resumen de importes"
+    >
+      <div class="financial-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M7 12h.01M17 12h.01"/>
+        </svg>
+      </div>
+
+      <div class="financial-information">
+        <span>Importe total de ventas confirmadas</span>
+
+        <strong>
+          {{ formatearMoneda(importeConfirmado()) }}
+        </strong>
+
+        <small>
+          No representa necesariamente el importe cobrado
+        </small>
+      </div>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de error"
+          (click)="cerrarMensajeError()"
+        >
+          &times;
+        </button>
+      </div>
+    }
+
+    @if (successMessage()) {
+      <div class="alert alert-success" role="status">
+        <span>{{ successMessage() }}</span>
+
+        <button
+          type="button"
+          class="alert-close"
+          aria-label="Cerrar mensaje de éxito"
+          (click)="cerrarMensajeExito()"
+        >
+          &times;
+        </button>
+      </div>
+    }
+
+    <section class="ventas-panel">
+      <header class="panel-header">
+        <div>
+          <h2>Listado de ventas</h2>
+
+          <p>
+            Consultá el historial y el estado
+            de las ventas registradas.
+          </p>
+        </div>
+
+        <span class="results-count">
+          {{ ventasFiltradas().length }}
+          {{ ventasFiltradas().length === 1
+            ? 'resultado'
+            : 'resultados' }}
+        </span>
+      </header>
+
+      <div class="filters-container">
+        <div class="filter-group search-group">
+          <label for="buscarVenta">
+            Buscar venta
+          </label>
+
+          <input
+            id="buscarVenta"
+            type="search"
+            class="form-control"
+            placeholder="Cliente, comprobante o ID"
+            [ngModel]="busqueda()"
+            (ngModelChange)="actualizarBusqueda($event)"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label for="clienteVenta">
+            Cliente
+          </label>
+
+          <select
+            id="clienteVenta"
+            class="form-control"
+            [ngModel]="filtroCliente()"
+            (ngModelChange)="cambiarFiltroCliente($event)"
+          >
+            <option [ngValue]="'todos'">
+              Todos los clientes
+            </option>
+
+            <option [ngValue]="'consumidor-final'">
+              Consumidor final
+            </option>
+
+            @for (
+              cliente of clientesDisponibles();
+              track cliente.id
+            ) {
+              <option [ngValue]="cliente.id">
+                {{ cliente.nombre }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="estadoVenta">
+            Estado
+          </label>
+
+          <select
+            id="estadoVenta"
+            class="form-control"
+            [ngModel]="filtroEstado()"
+            (ngModelChange)="cambiarFiltroEstado($event)"
+          >
+            <option value="todos">
+              Todos los estados
+            </option>
+
+            <option value="Borrador">
+              Borrador
+            </option>
+
+            <option value="Confirmada">
+              Confirmada
+            </option>
+
+            <option value="Anulada">
+              Anulada
+            </option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-clear"
+          (click)="limpiarFiltros()"
+          [disabled]="!hayFiltrosActivos()"
+        >
+          Limpiar filtros
+        </button>
+      </div>
+
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <div class="loading-spinner"></div>
+
+          <h3>Cargando ventas</h3>
+
+          <p>
+            Obteniendo información del servidor...
+          </p>
+        </div>
+      } @else if (errorCarga()) {
+        <div class="empty-state">
+          <h3>No se pudo cargar el listado</h3>
+
+          <p>
+            Intentá actualizar la información nuevamente.
+          </p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="actualizarListado()"
+          >
+            Reintentar
+          </button>
+        </div>
+      } @else if (ventasFiltradas().length === 0) {
+        <div class="empty-state">
+          <svg
+            class="empty-icon"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/>
+            <path d="M9 8h6M9 12h6M9 16h3"/>
+          </svg>
+
+          @if (ventas().length === 0) {
+            <h3>No hay ventas registradas</h3>
+
+            <p>
+              Las ventas registradas aparecerán
+              en este listado.
+            </p>
+          } @else {
+            <h3>No se encontraron resultados</h3>
+
+            <p>
+              No hay ventas que coincidan
+              con los filtros seleccionados.
+            </p>
+
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="limpiarFiltros()"
+            >
+              Limpiar filtros
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="table-container">
+          <table class="ventas-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">Comprobante</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col">Productos</th>
+                <th scope="col">Total</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="actions-header">
+                  Acciones
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (
+                venta of ventasFiltradas();
+                track venta.id
+              ) {
+                <tr>
+                  <td class="venta-id">
+                    #{{ venta.id }}
+                  </td>
+
+                  <td>
+                    <div class="cliente-info">
+                      <strong class="cliente-name">
+                        {{ venta.cliente }}
+                      </strong>
+
+                      <span class="cliente-id">
+                        @if (venta.clienteId !== null) {
+                          Cliente #{{ venta.clienteId }}
+                        } @else {
+                          Sin cliente asociado
+                        }
+                      </span>
+                    </div>
+                  </td>
+
+                  <td>
+                    {{
+                      venta.numeroComprobante ||
+                      'Sin comprobante'
+                    }}
+                  </td>
+
+                  <td class="fecha-cell">
+                    {{ formatearFecha(venta.fechaVenta) }}
+                  </td>
+
+                  <td>
+                    <span class="product-count">
+                      {{ venta.cantidadProductos }}
+                    </span>
+                  </td>
+
+                  <td class="total-cell">
+                    {{ formatearMoneda(venta.total) }}
+                  </td>
+
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-draft]="
+                        venta.estado === 'Borrador'
+                      "
+                      [class.status-confirmed]="
+                        venta.estado === 'Confirmada'
+                      "
+                      [class.status-cancelled]="
+                        venta.estado === 'Anulada'
+                      "
+                    >
+                      <span class="status-dot"></span>
+
+                      {{ venta.estado }}
+                    </span>
+                  </td>
+
+                  <td class="actions-cell">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-detalle"
+                      (click)="abrirDetalle(venta)"
+                      [disabled]="
+                        isLoading() ||
+                        modalAbierto() ||
+                        errorCarga()
+                      "
+                      [attr.aria-label]="
+                        'Ver detalle de venta #' + venta.id
+                      "
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+
+                      Ver detalle
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="table-footer">
+          Mostrando
+          {{ ventasFiltradas().length }}
+          de
+          {{ totalVentas() }}
+          ventas
+        </footer>
+      }
+    </section>
+
+    @if (mostrarFormulario()) {
+      <div class="modal-overlay">
+        <div
+          class="modal-container"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="venta-formulario-titulo"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (document:keydown.escape)="
+            $event.preventDefault();
+            $event.stopPropagation();
+            formularioVenta.cancelarFormulario()
+          "
+        >
+          <app-venta-formulario
+            #formularioVenta
+            (ventaCreada)="onVentaCreada($event)"
+            (cancelar)="cerrarFormulario()"
+          ></app-venta-formulario>
+        </div>
+      </div>
+    }
+
+    @if (mostrarDetalle()) {
+      @if (ventaSeleccionada(); as venta) {
+        <div class="modal-overlay">
+          <div
+            class="modal-container modal-container-detalle"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="venta-detalle-titulo"
+            cdkTrapFocus
+            [cdkTrapFocusAutoCapture]="true"
+            (document:keydown.escape)="
+              $event.preventDefault();
+              $event.stopPropagation();
+              detalleVenta.cerrarDetalle()
+            "
+          >
+            <app-venta-detalle
+              #detalleVenta
+              [ventaId]="venta.id"
+              (cerrar)="cerrarDetalle()"
+              (ventaActualizada)="onVentaActualizada($event)"
+            ></app-venta-detalle>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>

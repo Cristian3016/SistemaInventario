@@ -1,0 +1,122 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rol-estado-titulo"
+    aria-describedby="rol-estado-descripcion"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <div
+        class="modal-icon"
+        [class.modal-icon--danger]="esDesactivacion()"
+        [class.modal-icon--success]="!esDesactivacion()"
+      >
+        @if (esDesactivacion()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z" />
+            <path d="m9 9 6 6m0-6-6 6" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z" />
+            <path d="m8 12 3 3 5-6" />
+          </svg>
+        }
+      </div>
+
+      <div class="modal-heading">
+        <h2 id="rol-estado-titulo">{{ titulo() }}</h2>
+
+        <p id="rol-estado-descripcion">
+          {{
+            esDesactivacion()
+              ? 'Confirmá la desactivación del rol seleccionado.'
+              : 'Confirmá la activación del rol seleccionado.'
+          }}
+        </p>
+      </div>
+    </header>
+
+    <div class="modal-body">
+      @if (motivoBloqueo(); as motivo) {
+        <div class="error-alert" role="alert">
+          {{ motivo }}
+        </div>
+      }
+
+      @if (errorMessage(); as error) {
+        <div class="error-alert" role="alert">
+          {{ error }}
+        </div>
+      }
+
+      <div class="role-information">
+        <span class="role-label">Rol seleccionado</span>
+
+        <strong class="role-name">{{ rol().nombre }}</strong>
+
+        <p class="role-description">
+          {{ rol().descripcion }}
+        </p>
+
+        <span
+          class="status-badge"
+          [class.status-badge--active]="rol().activo"
+          [class.status-badge--inactive]="!rol().activo"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+
+          {{ rol().activo ? 'Activo' : 'Inactivo' }}
+        </span>
+      </div>
+
+      <div
+        class="information-box"
+        [class.information-box--warning]="esDesactivacion()"
+        [class.information-box--success]="!esDesactivacion()"
+      >
+        @if (esDesactivacion()) {
+          Al desactivar el rol, quedará inhabilitado sin eliminar
+          sus datos ni sus permisos asignados. Podrá activarse
+          nuevamente.
+        } @else {
+          Al activar el rol, volverá a estar habilitado y conservará
+          sus permisos asignados previamente.
+        }
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="cerrar()"
+        cdkFocusInitial
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn"
+        [class.btn-danger]="esDesactivacion()"
+        [class.btn-success]="!esDesactivacion()"
+        [disabled]="isSaving() || motivoBloqueo() !== null"
+        [attr.aria-busy]="isSaving()"
+        (click)="confirmar()"
+      >
+        @if (isSaving()) {
+          <span class="spinner" aria-hidden="true"></span>
+
+          Procesando...
+        } @else {
+          {{ titulo() }}
+        }
+      </button>
+    </footer>
+  </section>
+</div>

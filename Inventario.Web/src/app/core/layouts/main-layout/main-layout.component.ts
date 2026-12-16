@@ -13,20 +13,24 @@ import {
   RouterOutlet
 } from '@angular/router';
 
-import { finalize } from 'rxjs';
+import { catchError, finalize, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../../services/auth.service';
 import { Permisos } from '../../constants/permisos.constants';
+import { Overlay } from '@angular/cdk/overlay';
+
+import { CambiarPasswordComponent } from '../../../features/auth/cambiar-password/cambiar-password.component';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive
-  ],
+imports: [
+  RouterOutlet,
+  RouterLink,
+  RouterLinkActive,
+  CambiarPasswordComponent,
+],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss'
 })
@@ -34,6 +38,25 @@ export class MainLayoutComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly scrollStrategy =
+  inject(Overlay).scrollStrategies.block();
+
+readonly mostrarCambiarPassword = signal(false);
+
+readonly usuarioId = computed<number | null>(() => {
+  const id = Number(this.currentUser()?.usuarioId);
+
+  return Number.isSafeInteger(id) && id > 0
+    ? id
+    : null;
+});
+constructor() {
+  this.destroyRef.onDestroy(() => {
+    if (this.mostrarCambiarPassword()) {
+      this.scrollStrategy.disable();
+    }
+  });
+}
 
   readonly currentUser = this.authService.currentUser;
   readonly sidebarOpen = signal(true);
@@ -43,15 +66,18 @@ export class MainLayoutComponent {
   readonly puedeVerProductos = computed(() =>
     this.authService.hasPermission(Permisos.ProductosVer)
   );
+
   readonly puedeVerCategorias = computed(() =>
-  this.authService.hasPermission(Permisos.CategoriasGestionar)
-);
-readonly puedeVerMarcas = computed(() =>
-  this.authService.hasPermission(Permisos.MarcasGestionar)
-);
-readonly puedeVerUnidades = computed(() =>
-  this.authService.hasPermission(Permisos.UnidadesGestionar)
-);
+    this.authService.hasPermission(Permisos.CategoriasGestionar)
+  );
+
+  readonly puedeVerMarcas = computed(() =>
+    this.authService.hasPermission(Permisos.MarcasGestionar)
+  );
+
+  readonly puedeVerUnidades = computed(() =>
+    this.authService.hasPermission(Permisos.UnidadesGestionar)
+  );
 
   readonly puedeVerInventario = computed(() =>
     this.authService.hasPermission(Permisos.StockGestionar)
@@ -62,9 +88,8 @@ readonly puedeVerUnidades = computed(() =>
   );
 
   readonly puedeVerVentas = computed(() =>
-    this.authService.hasPermission(Permisos.VentasVer) ||
-    this.authService.hasPermission(Permisos.VentasGestionar)
-  );
+  this.authService.hasPermission(Permisos.VentasVer)
+);
 
   readonly puedeVerProveedores = computed(() =>
     this.authService.hasPermission(Permisos.ProveedoresGestionar)
@@ -96,16 +121,16 @@ readonly puedeVerUnidades = computed(() =>
   );
 
   readonly puedeVerGestionComercial = computed(() =>
-  this.puedeVerProductos() ||
-  this.puedeVerCategorias() ||
-  this.puedeVerMarcas() ||
-  this.puedeVerUnidades() ||
-  this.puedeVerInventario() ||
-  this.puedeVerCompras() ||
-  this.puedeVerVentas() ||
-  this.puedeVerProveedores() ||
-  this.puedeVerClientes()
-);
+    this.puedeVerProductos() ||
+    this.puedeVerCategorias() ||
+    this.puedeVerMarcas() ||
+    this.puedeVerUnidades() ||
+    this.puedeVerInventario() ||
+    this.puedeVerCompras() ||
+    this.puedeVerVentas() ||
+    this.puedeVerProveedores() ||
+    this.puedeVerClientes()
+  );
 
   readonly puedeVerFinanzas = computed(() =>
     this.puedeVerCaja() ||
@@ -121,29 +146,84 @@ readonly puedeVerUnidades = computed(() =>
   toggleSidebar(): void {
     this.sidebarOpen.update(value => !value);
   }
+  abrirCambiarPassword(): void {
+  if (
+    this.isLoggingOut() ||
+    this.mostrarCambiarPassword() ||
+    this.usuarioId() === null
+  ) {
+    return;
+  }
+
+  this.errorMessage.set('');
+  this.mostrarCambiarPassword.set(true);
+  this.scrollStrategy.enable();
+}
+
+cerrarCambiarPassword(): void {
+  if (!this.mostrarCambiarPassword()) {
+    return;
+  }
+
+  this.mostrarCambiarPassword.set(false);
+  this.scrollStrategy.disable();
+}
+
+onPasswordGuardado(): void {
+  if (
+    !this.mostrarCambiarPassword() ||
+    this.isLoggingOut()
+  ) {
+    return;
+  }
+
+  this.isLoggingOut.set(true);
+
+  this.authService.logout()
+    .pipe(
+      catchError(() => of(undefined)),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isLoggingOut.set(false)),
+    )
+    .subscribe({
+      next: () => {
+        this.authService.clearSession();
+        this.cerrarCambiarPassword();
+
+        void this.router.navigate(['/login'], {
+          replaceUrl: true,
+        });
+      },
+    });
+}
 
   logout(): void {
-    if (this.isLoggingOut()) {
-      return;
-    }
+  if (
+    this.isLoggingOut() ||
+    this.mostrarCambiarPassword()
+  ) {
+    return;
+  }
 
-    this.errorMessage.set('');
-    this.isLoggingOut.set(true);
+  this.errorMessage.set('');
+  this.isLoggingOut.set(true);
 
-    this.authService.logout().pipe(
+  this.authService.logout()
+    .pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.isLoggingOut.set(false))
-    ).subscribe({
+      finalize(() => this.isLoggingOut.set(false)),
+    )
+    .subscribe({
       next: () => {
         void this.router.navigate(['/login'], {
-          replaceUrl: true
+          replaceUrl: true,
         });
       },
       error: () => {
         this.errorMessage.set(
-          'No se pudo cerrar la sesión. Intentá nuevamente.'
+          'No se pudo cerrar la sesión. Intentá nuevamente.',
         );
-      }
+      },
     });
   }
 }

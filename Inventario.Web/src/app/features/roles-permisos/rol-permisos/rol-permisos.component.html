@@ -1,0 +1,263 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rol-permisos-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <h2 id="rol-permisos-titulo">Permisos del rol</h2>
+
+      <p>{{ rol().nombre }}</p>
+    </header>
+
+    <div class="modal-body">
+      @if (errorCarga(); as error) {
+        <div class="alert alert-error" role="alert">
+          <span>{{ error }}</span>
+
+          @if (puedeConsultar()) {
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="isLoading() || isSaving()"
+              (click)="cargarDatos()"
+            >
+              Reintentar
+            </button>
+          }
+        </div>
+      }
+
+      @if (errorMessage(); as error) {
+        <div class="alert alert-error" role="alert">
+          {{ error }}
+        </div>
+      }
+
+      @if (successMessage(); as mensaje) {
+        <div
+          class="alert alert-success"
+          role="status"
+          aria-live="polite"
+        >
+          {{ mensaje }}
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+
+          <p>Cargando permisos...</p>
+        </div>
+      } @else if (detalle() && !errorCarga() && puedeConsultar()) {
+        <div class="role-summary">
+          <div>
+            <span class="summary-label">Rol</span>
+
+            <strong>{{ detalle()?.nombre }}</strong>
+          </div>
+
+          <span
+            class="status-badge"
+            [class.status-badge--active]="rolActivo()"
+            [class.status-badge--inactive]="!rolActivo()"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+
+            {{ rolActivo() ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+
+        @if (rolProtegido()) {
+          <div class="information-box">
+            El rol Administrador está protegido. No se pueden
+            quitar sus permisos asignados.
+          </div>
+        }
+
+        @if (!rolActivo()) {
+          <div class="information-box information-box--warning">
+            No se pueden asignar permisos a un rol inactivo.
+          </div>
+        }
+
+        @if (!puedeModificar()) {
+          <div class="information-box">
+            Estás consultando los permisos en modo de solo lectura.
+          </div>
+        }
+
+        <div class="search-group">
+          <label for="buscar-permiso-rol">Buscar permisos</label>
+
+          <input
+            id="buscar-permiso-rol"
+            type="search"
+            placeholder="Nombre, código o descripción"
+            [ngModel]="busqueda()"
+            (ngModelChange)="busqueda.set($event)"
+            [disabled]="isSaving() || permisoParaQuitar() !== null"
+            cdkFocusInitial
+          />
+        </div>
+
+        @if (permisoParaQuitar(); as permiso) {
+          <div
+            class="confirmation-box"
+            role="group"
+            aria-label="Confirmar eliminación del permiso"
+          >
+            <div>
+              <strong>Quitar permiso</strong>
+
+              <p>
+                ¿Confirmás quitar el permiso
+                <strong>{{ permiso.nombre }}</strong>
+                del rol?
+              </p>
+            </div>
+
+            <div class="confirmation-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cancelarQuitarPermiso()"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-danger"
+                (click)="confirmarQuitarPermiso()"
+              >
+                Quitar permiso
+              </button>
+            </div>
+          </div>
+        }
+
+        <div class="permissions-grid">
+          <section class="permission-panel">
+            <header class="panel-header">
+              <h3>Permisos asignados</h3>
+
+              <span class="counter">
+                {{ cantidadAsignados() }}
+              </span>
+            </header>
+
+            <div class="permission-list">
+              @for (permiso of asignadosFiltrados(); track permiso.id) {
+                <article class="permission-item">
+                  <div class="permission-information">
+                    <strong>{{ permiso.nombre }}</strong>
+
+                    <span class="permission-code">
+                      {{ permiso.codigo }}
+                    </span>
+
+                    <p>{{ permiso.descripcion }}</p>
+
+                    @if (!permiso.activo) {
+                      <span class="inactive-label">Inactivo</span>
+                    }
+                  </div>
+
+                  @if (puedeModificar()) {
+                    <button
+                      type="button"
+                      class="permission-action permission-action--remove"
+                      [disabled]="!puedeQuitarPermiso(permiso)"
+                      [attr.aria-label]="'Quitar permiso ' + permiso.nombre"
+                      title="Quitar permiso"
+                      (click)="solicitarQuitarPermiso(permiso)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                  }
+                </article>
+              } @empty {
+                <div class="empty-state">
+                  No se encontraron permisos asignados.
+                </div>
+              }
+            </div>
+          </section>
+
+          <section class="permission-panel">
+            <header class="panel-header">
+              <h3>Permisos disponibles</h3>
+
+              <span class="counter">
+                {{ cantidadDisponibles() }}
+              </span>
+            </header>
+
+            <div class="permission-list">
+              @for (permiso of disponiblesFiltrados(); track permiso.id) {
+                <article class="permission-item">
+                  <div class="permission-information">
+                    <strong>{{ permiso.nombre }}</strong>
+
+                    <span class="permission-code">
+                      {{ permiso.codigo }}
+                    </span>
+
+                    <p>{{ permiso.descripcion }}</p>
+
+                    @if (!permiso.activo) {
+                      <span class="inactive-label">Inactivo</span>
+                    }
+                  </div>
+
+                  @if (puedeModificar()) {
+                    <button
+                      type="button"
+                      class="permission-action permission-action--add"
+                      [disabled]="!puedeAsignarPermiso(permiso)"
+                      [attr.aria-label]="'Asignar permiso ' + permiso.nombre"
+                      title="Asignar permiso"
+                      (click)="asignarPermiso(permiso)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  }
+                </article>
+              } @empty {
+                <div class="empty-state">
+                  No se encontraron permisos disponibles.
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+      }
+    </div>
+
+    <footer class="modal-footer">
+      @if (isSaving()) {
+        <span class="saving-message" role="status">
+          Procesando cambios...
+        </span>
+      }
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="cerrar()"
+      >
+        Cerrar
+      </button>
+    </footer>
+  </section>
+</div>

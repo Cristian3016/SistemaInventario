@@ -24,16 +24,6 @@
           <p>Proveedor #{{ proveedor().id }}</p>
         </div>
       </div>
-
-      <button
-        type="button"
-        class="close-button"
-        aria-label="Cerrar detalle"
-        [disabled]="vinculando() || desvinculando() !== null"
-        (click)="cerrar()"
-      >
-        ×
-      </button>
     </header>
 
     <div class="modal-body">
@@ -153,16 +143,6 @@
                 <h4>Vincular producto</h4>
                 <p>Seleccioná un producto activo del inventario.</p>
               </div>
-
-              <button
-                type="button"
-                class="close-button"
-                aria-label="Cerrar selector"
-                [disabled]="vinculando() || cargandoDisponibles()"
-                (click)="cerrarSelector()"
-              >
-                ×
-              </button>
             </div>
 
             @if (errorDisponibles()) {
@@ -434,7 +414,7 @@
         [disabled]="vinculando() || desvinculando() !== null"
         (click)="cerrar()"
       >
-        Cerrar detalle
+        Cerrar
       </button>
     </footer>
   </section>

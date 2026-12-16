@@ -45,6 +45,31 @@ namespace Inventario.Api.Controllers
 
             return Ok(movimientos);
         }
+        [Permiso(Permisos.StockGestionar)]
+        [HttpGet("productos")]
+        public async Task<IActionResult> ObtenerProductosParaMovimiento()
+        {
+            var productos = await _context.Productos
+                .AsNoTracking()
+                .Where(p => p.Activo)
+                .OrderBy(p => p.Nombre)
+                .ThenBy(p => p.Id)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Nombre,
+                    p.Stock,
+                    p.Activo,
+                    UnidadMedida = p.UnidadMedida == null
+                        ? null
+                        : p.UnidadMedida.Nombre,
+                    PermiteFracciones = p.UnidadMedida != null &&
+                        p.UnidadMedida.PermiteFracciones
+                })
+                .ToListAsync();
+
+            return Ok(productos);
+        }
 
         [Permiso(Permisos.StockGestionar)]
         [HttpPost]

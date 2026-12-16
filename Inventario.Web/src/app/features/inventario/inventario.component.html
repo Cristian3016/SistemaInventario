@@ -1,0 +1,477 @@
+<section
+  class="inventario-page"
+  [attr.inert]="mostrarFormulario() ? '' : null"
+>
+  <header class="page-header">
+    <div class="page-heading">
+      <span class="page-eyebrow">Inventario</span>
+      <h1>Movimientos de stock</h1>
+      <p>Consultá y administrá las entradas y salidas de productos.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isLoading() || mostrarFormulario()"
+        (click)="actualizarListado()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 7v5h-5"/>
+          <path d="M4 17v-5h5"/>
+          <path d="M6.1 8a7 7 0 0 1 11.5-2L20 9"/>
+          <path d="M4 15l2.4 3A7 7 0 0 0 18 16"/>
+        </svg>
+
+        {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+
+      <button
+        #botonNuevo
+        type="button"
+        class="btn btn-primary"
+        [disabled]="isLoading() || mostrarFormulario() || cargandoProductos()"
+        (click)="abrirFormulario()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+
+        Nuevo movimiento
+      </button>
+    </div>
+  </header>
+
+  <section class="stats-grid">
+    <article class="stat-card stat-total">
+      <div class="stat-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m12 3 9 5-9 5-9-5 9-5z"/>
+          <path d="M3 8v8l9 5 9-5V8"/>
+          <path d="M12 13v8"/>
+        </svg>
+      </div>
+
+      <div class="stat-content">
+        <span class="stat-label">Total de movimientos</span>
+        <strong class="stat-value">{{ totalMovimientos() }}</strong>
+        <span class="stat-description">Movimientos registrados</span>
+      </div>
+    </article>
+
+    <article class="stat-card stat-entrada">
+      <div class="stat-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"/>
+          <path d="M6 8v10h10"/>
+        </svg>
+      </div>
+
+      <div class="stat-content">
+        <span class="stat-label">Entradas de stock</span>
+        <strong class="stat-value">{{ totalEntradas() }}</strong>
+        <span class="stat-description">Movimientos de ingreso</span>
+      </div>
+    </article>
+
+    <article class="stat-card stat-salida">
+      <div class="stat-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 18 18 6"/>
+          <path d="M8 6h10v10"/>
+        </svg>
+      </div>
+
+      <div class="stat-content">
+        <span class="stat-label">Salidas de stock</span>
+        <strong class="stat-value">{{ totalSalidas() }}</strong>
+        <span class="stat-description">Movimientos de egreso</span>
+      </div>
+    </article>
+  </section>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Cerrar mensaje de error"
+        (click)="cerrarMensajeError()"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ successMessage() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Cerrar mensaje de éxito"
+        (click)="cerrarMensajeExito()"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  <section class="inventario-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Historial de movimientos</h2>
+        <p>Consultá el registro de entradas y salidas de stock.</p>
+      </div>
+
+      <span class="results-count">
+        {{ movimientosFiltrados().length }}
+        {{ movimientosFiltrados().length === 1 ? 'resultado' : 'resultados' }}
+      </span>
+    </div>
+
+    <div class="filters-container">
+      <div class="filter-group search-group">
+        <label for="buscarMovimiento">Buscar movimiento</label>
+
+        <div class="search-input">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m16 16 5 5"/>
+          </svg>
+
+          <input
+            id="buscarMovimiento"
+            type="search"
+            class="form-control"
+            placeholder="Producto, observación o ID de producto"
+            [ngModel]="busqueda()"
+            (ngModelChange)="actualizarBusqueda($event)"
+          />
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="tipoMovimiento">Tipo de movimiento</label>
+
+        <select
+          id="tipoMovimiento"
+          class="form-control"
+          [ngModel]="filtroTipo()"
+          (ngModelChange)="cambiarFiltroTipo($event)"
+        >
+          <option value="todos">Todos los tipos</option>
+          <option value="entradas">Entradas</option>
+          <option value="salidas">Salidas</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-clear"
+        [disabled]="!busqueda() && filtroTipo() === 'todos'"
+        (click)="limpiarFiltros()"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status">
+        <div class="loading-spinner"></div>
+        <h3>Cargando movimientos</h3>
+        <p>Obteniendo información del servidor...</p>
+      </div>
+    } @else if (errorMessage() && movimientos().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon empty-error">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8v5M12 16h.01"/>
+          </svg>
+        </div>
+
+        <h3>No se pudo cargar el listado</h3>
+        <p>Intentá actualizar la información nuevamente.</p>
+
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="actualizarListado()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (movimientosFiltrados().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 4h16v16H4z"/>
+            <path d="M8 9h8M8 13h8M8 17h4"/>
+          </svg>
+        </div>
+
+        @if (movimientos().length === 0) {
+          <h3>No hay movimientos registrados</h3>
+          <p>Las entradas y salidas de stock aparecerán en este listado.</p>
+        } @else {
+          <h3>No se encontraron resultados</h3>
+          <p>No hay movimientos que coincidan con los filtros seleccionados.</p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="limpiarFiltros()"
+          >
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="movimientos-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Producto</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Cantidad</th>
+              <th scope="col">Observación</th>
+              <th scope="col">Fecha y hora</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (movimiento of movimientosFiltrados(); track movimiento.id) {
+              <tr>
+                <td class="movimiento-id">
+                  #{{ movimiento.id }}
+                </td>
+
+                <td>
+                  <div class="producto-info">
+                    <span class="producto-name">
+                      {{ movimiento.nombreProducto }}
+                    </span>
+
+                    <span class="producto-id">
+                      Producto #{{ movimiento.productoId }}
+                    </span>
+                  </div>
+                </td>
+
+                <td>
+                  <span
+                    class="tipo-badge"
+                    [class.tipo-entrada]="movimiento.tipo === TipoMovimiento.Entrada"
+                    [class.tipo-salida]="movimiento.tipo === TipoMovimiento.Salida"
+                  >
+                    @if (movimiento.tipo === TipoMovimiento.Entrada) {
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M18 6 6 18M6 8v10h10"/>
+                      </svg>
+                    } @else if (movimiento.tipo === TipoMovimiento.Salida) {
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 18 18 6M8 6h10v10"/>
+                      </svg>
+                    }
+
+                    {{ obtenerNombreTipo(movimiento.tipo) }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="cantidad"
+                    [class.cantidad-entrada]="movimiento.tipo === TipoMovimiento.Entrada"
+                    [class.cantidad-salida]="movimiento.tipo === TipoMovimiento.Salida"
+                  >
+                    {{ movimiento.tipo === TipoMovimiento.Entrada ? '+' : movimiento.tipo === TipoMovimiento.Salida ? '−' : '' }}{{ formatearCantidad(movimiento.cantidad) }}
+                  </span>
+                </td>
+
+                <td class="observacion-cell">
+                  <span
+                    class="observacion-text"
+                    [attr.title]="movimiento.observacion || 'Sin observación'"
+                  >
+                    {{ movimiento.observacion || 'Sin observación' }}
+                  </span>
+                </td>
+
+                <td class="fecha-cell">
+                  {{ formatearFecha(movimiento.fechaMovimiento) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        Mostrando {{ movimientosFiltrados().length }} de
+        {{ totalMovimientos() }} movimientos
+      </footer>
+    }
+  </section>
+</section>
+
+@if (mostrarFormulario()) {
+  <div class="inventario-modal-overlay">
+    <div
+      class="inventario-modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Registrar movimiento de stock"
+      tabindex="-1"
+      cdkFocusInitial
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (keydown.escape)="cerrarConEscape($event)"
+    >
+      @if (cargandoProductos()) {
+        <section class="modal-productos-estado">
+          <h2>Nuevo movimiento</h2>
+
+          <div class="loading-spinner"></div>
+
+          <p role="status">
+            Cargando productos disponibles...
+          </p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarFormulario()"
+          >
+            Cancelar
+          </button>
+        </section>
+      } @else if (errorProductos()) {
+        <section class="modal-productos-estado">
+          <h2>Nuevo movimiento</h2>
+
+          <p role="alert">{{ errorProductos() }}</p>
+
+          <div class="modal-productos-acciones">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="cerrarFormulario()"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="cargarProductos()"
+            >
+              Reintentar
+            </button>
+          </div>
+        </section>
+      } @else if (productos().length === 0) {
+        <section class="modal-productos-estado">
+          <h2>Nuevo movimiento</h2>
+
+          <p>No hay productos activos disponibles.</p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarFormulario()"
+          >
+            Cerrar
+          </button>
+        </section>
+      } @else {
+        <app-movimiento-stock-formulario
+          [productos]="productos()"
+          (movimientoRegistrado)="onMovimientoRegistrado($event)"
+          (cancelar)="cerrarFormulario()"
+        ></app-movimiento-stock-formulario>
+      }
+    </div>
+  </div>
+}

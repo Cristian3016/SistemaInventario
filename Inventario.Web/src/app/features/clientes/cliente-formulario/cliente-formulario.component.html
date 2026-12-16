@@ -1,0 +1,227 @@
+<section class="formulario-container">
+  <header class="formulario-header">
+  <div>
+    <span class="formulario-eyebrow">Gestión comercial</span>
+    <h2>{{ titulo() }}</h2>
+    <p>{{ descripcion() }}</p>
+  </div>
+</header>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+
+      <button
+        type="button"
+        aria-label="Cerrar mensaje de error"
+        (click)="cerrarMensajeError()"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  <form
+    [formGroup]="formulario"
+    (ngSubmit)="guardarCliente()"
+    novalidate
+  >
+    <fieldset class="formulario-content" [disabled]="isSaving()">
+      <section class="form-section">
+        <div class="section-heading">
+          <h3>Información general</h3>
+          <p>Datos de identificación del cliente.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="nombreRazonSocial">
+              Nombre o razón social <span class="required">*</span>
+            </label>
+
+            <input
+              id="nombreRazonSocial"
+              type="text"
+              formControlName="nombreRazonSocial"
+              class="form-control"
+              placeholder="Ingresá el nombre o razón social"
+              maxlength="200"
+              autocomplete="organization"
+              cdkFocusInitial
+              [class.invalid]="campoInvalido('nombreRazonSocial')"
+            />
+
+            @if (campoInvalido('nombreRazonSocial')) {
+              <span class="field-error">
+                @if (
+                  campos.nombreRazonSocial.hasError('required') ||
+                  campos.nombreRazonSocial.hasError('nombreVacio')
+                ) {
+                  El nombre o razón social es obligatorio.
+                } @else if (
+                  campos.nombreRazonSocial.hasError('maxlength')
+                ) {
+                  El nombre no puede superar los 200 caracteres.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="tipoDocumento">Tipo de documento</label>
+
+            <select
+              id="tipoDocumento"
+              formControlName="tipoDocumento"
+              class="form-control"
+              [class.invalid]="mostrarErrorDocumento()"
+            >
+              <option value="">Sin documento</option>
+
+              @for (tipo of tiposDocumento; track tipo) {
+                <option [value]="tipo">{{ tipo }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="numeroDocumento">Número de documento</label>
+
+            <input
+              id="numeroDocumento"
+              type="text"
+              formControlName="numeroDocumento"
+              class="form-control"
+              placeholder="Sin puntos ni guiones"
+              inputmode="numeric"
+              maxlength="11"
+              [class.invalid]="mostrarErrorDocumento()"
+            />
+          </div>
+
+          @if (mostrarErrorDocumento()) {
+            <div class="full-width">
+              <span class="field-error">
+                {{ obtenerErrorDocumento() }}
+              </span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-heading">
+          <h3>Información de contacto</h3>
+          <p>Datos opcionales para contactar al cliente.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="email">Correo electrónico</label>
+
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              class="form-control"
+              placeholder="correo@ejemplo.com"
+              maxlength="254"
+              autocomplete="email"
+              [class.invalid]="campoInvalido('email')"
+            />
+
+            @if (campoInvalido('email')) {
+              <span class="field-error">
+                @if (campos.email.hasError('maxlength')) {
+                  El correo no puede superar los 254 caracteres.
+                } @else {
+                  Ingresá un correo electrónico válido.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="telefono">Teléfono</label>
+
+            <input
+              id="telefono"
+              type="tel"
+              formControlName="telefono"
+              class="form-control"
+              placeholder="Ingresá el teléfono"
+              maxlength="30"
+              autocomplete="tel"
+              [class.invalid]="campoInvalido('telefono')"
+            />
+
+            @if (campoInvalido('telefono')) {
+              <span class="field-error">
+                El teléfono no puede superar los 30 caracteres.
+              </span>
+            }
+          </div>
+
+          <div class="form-group full-width">
+            <label for="direccion">Dirección</label>
+
+            <textarea
+              id="direccion"
+              formControlName="direccion"
+              class="form-control"
+              placeholder="Ingresá la dirección del cliente"
+              maxlength="250"
+              rows="3"
+              autocomplete="street-address"
+              [class.invalid]="campoInvalido('direccion')"
+            ></textarea>
+
+            @if (campoInvalido('direccion')) {
+              <span class="field-error">
+                La dirección no puede superar los 250 caracteres.
+              </span>
+            }
+
+            <span class="character-count">
+              {{ campos.direccion.value.length }}/250
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div class="required-information">
+        <span class="required">*</span>
+        Campo obligatorio
+      </div>
+    </fieldset>
+
+    <footer class="formulario-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="cancelarFormulario()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="isSaving()"
+      >
+        @if (isSaving()) {
+          <span class="button-spinner"></span>
+          {{ textoProcesando() }}
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2z"/>
+            <path d="M7 3v6h10V3M7 21v-8h10v8"/>
+          </svg>
+
+          {{ textoBoton() }}
+        }
+      </button>
+    </footer>
+  </form>
+</section>

@@ -1,0 +1,347 @@
+<section class="usuarios-page">
+  <header class="page-header">
+    <div class="page-heading">
+      <h1>Usuarios</h1>
+      <p>Administración de usuarios y acceso al sistema.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isLoading() || modalAbierto()"
+        (click)="cargarUsuarios()"
+      >
+        {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+
+      @if (puedeCrearUsuario()) {
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="isLoading() || modalAbierto()"
+          (click)="abrirNuevoUsuario()"
+        >
+          Nuevo usuario
+        </button>
+      }
+    </div>
+  </header>
+
+  <section class="stats-grid" aria-label="Resumen de usuarios">
+    <article class="stat-card">
+      <span class="stat-label">Total de usuarios</span>
+      <strong class="stat-value">{{ totalUsuarios() }}</strong>
+      <span class="stat-description">Usuarios registrados</span>
+    </article>
+
+    <article class="stat-card stat-card--success">
+      <span class="stat-label">Usuarios activos</span>
+      <strong class="stat-value">{{ usuariosActivos() }}</strong>
+      <span class="stat-description">Cuentas habilitadas</span>
+    </article>
+
+    <article class="stat-card stat-card--danger">
+      <span class="stat-label">Usuarios inactivos</span>
+      <strong class="stat-value">{{ usuariosInactivos() }}</strong>
+      <span class="stat-description">Cuentas deshabilitadas</span>
+    </article>
+  </section>
+
+  @if (successMessage(); as mensaje) {
+    <div
+      class="alert alert-success"
+      role="status"
+      aria-live="polite"
+    >
+      {{ mensaje }}
+    </div>
+  }
+
+  @if (errorMessage(); as error) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ error }}</span>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isLoading() || modalAbierto()"
+        (click)="cargarUsuarios()"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <section class="content-card">
+    <div class="content-header">
+      <div>
+        <h2>Listado de usuarios</h2>
+        <p>Consultá los usuarios registrados en el sistema.</p>
+      </div>
+
+      <span class="results-count" aria-live="polite">
+        {{ usuariosFiltrados().length }} resultados
+      </span>
+    </div>
+
+    <div class="filters">
+      <div class="filter-group filter-group--search">
+        <label for="buscarUsuario">Buscar usuario</label>
+
+        <input
+          id="buscarUsuario"
+          type="search"
+          placeholder="Nombre, usuario o correo electrónico"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+          [disabled]="modalAbierto()"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="estadoUsuario">Estado</label>
+
+        <select
+          id="estadoUsuario"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="filtroEstado.set($event)"
+          [disabled]="modalAbierto()"
+        >
+          <option value="todos">Todos</option>
+          <option value="activos">Activos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="
+          modalAbierto() ||
+          (!busqueda() && filtroEstado() === 'todos')
+        "
+        (click)="limpiarFiltros()"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Cargando usuarios...</p>
+      </div>
+    } @else if (!errorMessage() && usuariosFiltrados().length === 0) {
+      <div class="empty-state">
+        <h3>No se encontraron usuarios</h3>
+        <p>No hay resultados para los filtros seleccionados.</p>
+      </div>
+    } @else if (usuariosFiltrados().length > 0) {
+      <div class="table-container">
+        <table class="usuarios-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Nombre y apellido</th>
+              <th scope="col">Usuario</th>
+              <th scope="col">Correo electrónico</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Fecha de creación</th>
+              <th scope="col">Último acceso</th>
+
+              @if (puedeGestionarUsuarios()) {
+                <th scope="col">Acciones</th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (usuario of usuariosFiltrados(); track usuario.id) {
+              <tr>
+                <td class="id-cell">#{{ usuario.id }}</td>
+
+                <td>
+                  <div class="usuario-nombre">
+                    {{ usuario.nombre }} {{ usuario.apellido }}
+                  </div>
+                </td>
+
+                <td>{{ usuario.nombreUsuario }}</td>
+                <td>{{ usuario.email }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-badge--active]="usuario.activo"
+                    [class.status-badge--inactive]="!usuario.activo"
+                  >
+                    <span
+                      class="status-dot"
+                      aria-hidden="true"
+                    ></span>
+
+                    {{ usuario.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+
+                <td>{{ formatearFecha(usuario.fechaCreacion) }}</td>
+                <td>{{ formatearFecha(usuario.ultimoAcceso) }}</td>
+
+                @if (puedeGestionarUsuarios()) {
+                  <td>
+                    <div class="table-actions">
+                      <button
+                        type="button"
+                        class="action-button action-button--view"
+                        [disabled]="modalAbierto()"
+                        [attr.aria-label]="
+                          'Ver detalle de usuario ' + usuario.nombreUsuario
+                        "
+                        title="Ver detalle"
+                        (click)="abrirDetalleUsuario(usuario)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            d="M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7S4.5 16.5 2 12Z"
+                          />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-button action-button--edit"
+                        [disabled]="!usuario.activo || modalAbierto()"
+                        [attr.aria-label]="
+                          'Editar usuario ' + usuario.nombreUsuario
+                        "
+                        title="Editar usuario"
+                        (click)="abrirEditarUsuario(usuario)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m16 3 5 5L8 21H3v-5L16 3Z" />
+                          <path d="m13 6 5 5" />
+                        </svg>
+                      </button>
+
+                      @if (puedeConsultarRoles()) {
+                        <button
+                          type="button"
+                          class="action-button action-button--roles"
+                          [disabled]="modalAbierto()"
+                          [attr.aria-label]="
+                            'Gestionar roles de ' + usuario.nombreUsuario
+                          "
+                          title="Gestionar roles"
+                          (click)="abrirRolesUsuario(usuario)"
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z"
+                            />
+                            <path d="m8 12 3 3 5-6" />
+                          </svg>
+                        </button>
+                      }
+
+                      <button
+                        type="button"
+                        class="action-button"
+                        [class.action-button--deactivate]="usuario.activo"
+                        [class.action-button--activate]="!usuario.activo"
+                        [disabled]="modalAbierto()"
+                        [attr.aria-label]="
+                          (usuario.activo
+                            ? 'Desactivar usuario '
+                            : 'Activar usuario ') +
+                          usuario.nombreUsuario
+                        "
+                        [title]="
+                          usuario.activo
+                            ? 'Desactivar usuario'
+                            : 'Activar usuario'
+                        "
+                        (click)="abrirCambioEstadoUsuario(usuario)"
+                      >
+                        @if (usuario.activo) {
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="9" cy="8" r="4" />
+                            <path d="M2 21v-2a7 7 0 0 1 14 0v2" />
+                            <path d="m17 9 5 5m0-5-5 5" />
+                          </svg>
+                        } @else {
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="9" cy="8" r="4" />
+                            <path d="M2 21v-2a7 7 0 0 1 14 0v2" />
+                            <path d="m16 11 2 2 4-5" />
+                          </svg>
+                        }
+                      </button>
+                      @if (puedeConsultarPermisos()) {
+  <button
+    type="button"
+    class="action-button action-button--permissions"
+    [disabled]="modalAbierto()"
+    [attr.aria-label]="
+      'Ver permisos de ' + usuario.nombreUsuario
+    "
+    title="Ver permisos"
+    (click)="abrirPermisosUsuario(usuario)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="8" cy="15" r="5" />
+      <path
+        d="m11.5 11.5 8-8 2 2-3 3 1 1-3 3-2-2-3 3"
+      />
+    </svg>
+  </button>
+}
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (mostrarFormulario()) {
+  <app-usuario-formulario
+    [usuario]="usuarioSeleccionado()"
+    (guardado)="onUsuarioGuardado($event)"
+    (cancelado)="cerrarFormulario()"
+  />
+}
+
+@if (usuarioDetalleId(); as id) {
+  <app-usuario-detalle
+    [usuarioId]="id"
+    (cerrado)="cerrarDetalleUsuario()"
+  />
+}
+
+@if (usuarioEstadoSeleccionado(); as usuario) {
+  <app-usuario-estado
+    [usuario]="usuario"
+    (guardado)="onEstadoUsuarioGuardado($event)"
+    (cancelado)="cerrarCambioEstadoUsuario()"
+  />
+}
+
+@if (usuarioRolesSeleccionado(); as usuario) {
+  <app-usuario-roles
+    [usuario]="usuario"
+    (cerrado)="cerrarRolesUsuario()"
+  />
+}
+
+@if (usuarioPermisosSeleccionado(); as usuario) {
+  <app-usuario-permisos
+    [usuario]="usuario"
+    (cerrado)="cerrarPermisosUsuario()"
+  />
+}

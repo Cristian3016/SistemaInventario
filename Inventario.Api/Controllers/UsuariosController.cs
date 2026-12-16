@@ -1,4 +1,4 @@
-﻿using Inventario.Api.Data;
+using Inventario.Api.Data;
 using Inventario.Api.DTOs;
 using Inventario.Api.Models;
 using Microsoft.AspNetCore.Identity;
@@ -19,18 +19,15 @@ namespace Inventario.Api.Controllers
     {
         private readonly InventarioDbContext _context;
         private readonly IPasswordHasher<Usuario> _passwordHasher;
-        private readonly IWebHostEnvironment _environment;
         private readonly IAuditoriaService _auditoriaService;
 
         public UsuariosController(
             InventarioDbContext context,
             IPasswordHasher<Usuario> passwordHasher,
-            IWebHostEnvironment environment,
             IAuditoriaService auditoriaService)
         {
             _context = context;
             _passwordHasher = passwordHasher;
-            _environment = environment;
             _auditoriaService = auditoriaService;
         }
 
@@ -46,100 +43,107 @@ namespace Inventario.Api.Controllers
         [Permiso(Permisos.UsuariosGestionar)]
         [HttpPost]
         public async Task<IActionResult> CrearUsuario(
-            [FromBody] CrearUsuarioDto datos)
+    [FromBody] CrearUsuarioDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
-
-            if (datos == null)
-                return BadRequest("Debes proporcionar los datos del usuario.");
-
-            var nombre = datos.Nombre?.Trim();
-            var apellido = datos.Apellido?.Trim();
-            var nombreUsuario = datos.NombreUsuario?.Trim().ToLowerInvariant();
-            var email = datos.Email?.Trim().ToLowerInvariant();
-
-            if (string.IsNullOrWhiteSpace(nombre))
-                return BadRequest("El nombre es obligatorio.");
-
-            if (nombre.Length > 100)
-                return BadRequest("El nombre no puede superar los 100 caracteres.");
-
-            if (string.IsNullOrWhiteSpace(apellido))
-                return BadRequest("El apellido es obligatorio.");
-
-            if (apellido.Length > 100)
-                return BadRequest("El apellido no puede superar los 100 caracteres.");
-
-            if (string.IsNullOrWhiteSpace(nombreUsuario))
-                return BadRequest("El nombre de usuario es obligatorio.");
-
-            if (nombreUsuario.Length < 4 || nombreUsuario.Length > 50)
-                return BadRequest("El nombre de usuario debe tener entre 4 y 50 caracteres.");
-
-            if (!nombreUsuario.All(c =>
-                char.IsAsciiLetterOrDigit(c) ||
-                c == '.' ||
-                c == '_' ||
-                c == '-'))
-            {
-                return BadRequest("El nombre de usuario contiene caracteres no permitidos.");
-            }
-
-            if (string.IsNullOrWhiteSpace(email))
-                return BadRequest("El correo electrónico es obligatorio.");
-
-            if (email.Length > 254)
-                return BadRequest("El correo electrónico no puede superar los 254 caracteres.");
-
-            if (!MailAddress.TryCreate(email, out var direccionEmail) ||
-                direccionEmail.Address != email ||
-                !direccionEmail.Host.Contains('.'))
-            {
-                return BadRequest("El correo electrónico no es válido.");
-            }
-
-            if (string.IsNullOrWhiteSpace(datos.Password))
-                return BadRequest("La contraseña es obligatoria.");
-
-            if (datos.Password.Length < 12 || datos.Password.Length > 128)
-                return BadRequest("La contraseña debe tener entre 12 y 128 caracteres.");
-
-            var existeNombreUsuario = await _context.Usuarios
-                .AnyAsync(u => u.NombreUsuario == nombreUsuario);
-
-            if (existeNombreUsuario)
-                return Conflict("El nombre de usuario ya está registrado.");
-
-            var existeEmail = await _context.Usuarios
-                .AnyAsync(u => u.Email == email);
-
-            if (existeEmail)
-                return Conflict("El correo electrónico ya está registrado.");
-
-            var usuario = new Usuario
-            {
-                Nombre = nombre,
-                Apellido = apellido,
-                NombreUsuario = nombreUsuario,
-                Email = email,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UltimoAcceso = null
-            };
-
-            usuario.PasswordHash = _passwordHasher.HashPassword(
-                usuario,
-                datos.Password);
 
             try
             {
                 await using var transaccion = await _context.Database
                     .BeginTransactionAsync(
                         System.Data.IsolationLevel.Serializable);
+
+                var esAdministrador = await _context.UsuariosRoles
+                    .AnyAsync(ur =>
+                        ur.UsuarioId == usuarioAutenticadoId &&
+                        ur.RolId == 1 &&
+                        ur.Usuario.Activo &&
+                        ur.Rol.Activo);
+
+                if (!esAdministrador)
+                    return Forbid();
+
+                if (datos == null)
+                    return BadRequest("Debes proporcionar los datos del usuario.");
+
+                var nombre = datos.Nombre?.Trim();
+                var apellido = datos.Apellido?.Trim();
+                var nombreUsuario = datos.NombreUsuario?.Trim().ToLowerInvariant();
+                var email = datos.Email?.Trim().ToLowerInvariant();
+
+                if (string.IsNullOrWhiteSpace(nombre))
+                    return BadRequest("El nombre es obligatorio.");
+
+                if (nombre.Length > 100)
+                    return BadRequest("El nombre no puede superar los 100 caracteres.");
+
+                if (string.IsNullOrWhiteSpace(apellido))
+                    return BadRequest("El apellido es obligatorio.");
+
+                if (apellido.Length > 100)
+                    return BadRequest("El apellido no puede superar los 100 caracteres.");
+
+                if (string.IsNullOrWhiteSpace(nombreUsuario))
+                    return BadRequest("El nombre de usuario es obligatorio.");
+
+                if (nombreUsuario.Length < 4 || nombreUsuario.Length > 50)
+                    return BadRequest("El nombre de usuario debe tener entre 4 y 50 caracteres.");
+
+                if (!nombreUsuario.All(c =>
+                    char.IsAsciiLetterOrDigit(c) ||
+                    c == '.' ||
+                    c == '_' ||
+                    c == '-'))
+                {
+                    return BadRequest("El nombre de usuario contiene caracteres no permitidos.");
+                }
+
+                if (string.IsNullOrWhiteSpace(email))
+                    return BadRequest("El correo electrónico es obligatorio.");
+
+                if (email.Length > 254)
+                    return BadRequest("El correo electrónico no puede superar los 254 caracteres.");
+
+                if (!MailAddress.TryCreate(email, out var direccionEmail) ||
+                    direccionEmail.Address != email ||
+                    !direccionEmail.Host.Contains('.'))
+                {
+                    return BadRequest("El correo electrónico no es válido.");
+                }
+
+                if (string.IsNullOrWhiteSpace(datos.Password))
+                    return BadRequest("La contraseña es obligatoria.");
+
+                if (datos.Password.Length < 12 || datos.Password.Length > 128)
+                    return BadRequest("La contraseña debe tener entre 12 y 128 caracteres.");
+
+                var existeNombreUsuario = await _context.Usuarios
+                    .AnyAsync(u => u.NombreUsuario == nombreUsuario);
+
+                if (existeNombreUsuario)
+                    return Conflict("El nombre de usuario ya está registrado.");
+
+                var existeEmail = await _context.Usuarios
+                    .AnyAsync(u => u.Email == email);
+
+                if (existeEmail)
+                    return Conflict("El correo electrónico ya está registrado.");
+
+                var usuario = new Usuario
+                {
+                    Nombre = nombre,
+                    Apellido = apellido,
+                    NombreUsuario = nombreUsuario,
+                    Email = email,
+                    Activo = true,
+                    FechaCreacion = DateTime.UtcNow,
+                    UltimoAcceso = null
+                };
+
+                usuario.PasswordHash = _passwordHasher.HashPassword(
+                    usuario,
+                    datos.Password);
 
                 _context.Usuarios.Add(usuario);
 
@@ -196,9 +200,6 @@ namespace Inventario.Api.Controllers
             [FromQuery] bool? activo,
             [FromQuery] string? buscar)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             var consulta = _context.Usuarios.AsNoTracking();
 
             if (activo.HasValue)
@@ -238,9 +239,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> ObtenerUsuarioPorId(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 
@@ -272,9 +270,6 @@ namespace Inventario.Api.Controllers
             int id,
             [FromBody] ActualizarUsuarioDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
@@ -436,9 +431,6 @@ namespace Inventario.Api.Controllers
         [HttpPatch("{id:int}/desactivar")]
         public async Task<IActionResult> DesactivarUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
@@ -567,9 +559,6 @@ namespace Inventario.Api.Controllers
         [HttpPatch("{id:int}/activar")]
         public async Task<IActionResult> ActivarUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (!ObtenerUsuarioAutenticado(out var usuarioAutenticadoId))
                 return Unauthorized();
 
@@ -654,9 +643,6 @@ namespace Inventario.Api.Controllers
             int id,
             [FromBody] CambiarPasswordDto datos)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 
@@ -792,9 +778,6 @@ namespace Inventario.Api.Controllers
             int id,
             int rolId)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0 || rolId <= 0)
                 return BadRequest("Los IDs deben ser mayores que cero.");
 
@@ -902,9 +885,6 @@ namespace Inventario.Api.Controllers
             int id,
             int rolId)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0 || rolId <= 0)
                 return BadRequest("Los IDs deben ser mayores que cero.");
 
@@ -1006,9 +986,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}/roles")]
         public async Task<IActionResult> ObtenerRolesDelUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 
@@ -1049,9 +1026,6 @@ namespace Inventario.Api.Controllers
         [HttpGet("{id:int}/permisos")]
         public async Task<IActionResult> ObtenerPermisosDelUsuario(int id)
         {
-            if (!_environment.IsDevelopment())
-                return NotFound();
-
             if (id <= 0)
                 return BadRequest("El ID del usuario debe ser mayor que cero.");
 

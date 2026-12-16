@@ -1,0 +1,303 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cierre-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <div class="modal-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="11" rx="2"/>
+          <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+        </svg>
+      </div>
+
+      <div>
+        <h2 id="cierre-titulo">Cerrar caja #{{ cajaId() }}</h2>
+        <p>Realizá el arqueo y finalizá las operaciones de caja.</p>
+      </div>
+    </header>
+
+    <form
+      novalidate
+      [attr.aria-busy]="isSaving()"
+      (ngSubmit)="guardar()"
+    >
+      <div class="modal-body">
+        @if (!puedeGestionarCaja()) {
+          <div class="feedback-error" role="alert">
+            No tenés permisos para cerrar caja.
+          </div>
+        }
+
+        @if (errorCaja() || errorMontoEsperado()) {
+          <div class="feedback-error" role="alert">
+            {{ errorCaja() || errorMontoEsperado() }}
+          </div>
+        }
+
+        @if (errorMessage()) {
+          <div class="feedback-error" role="alert">
+            <span>{{ errorMessage() }}</span>
+
+            <button
+              type="button"
+              class="message-close"
+              aria-label="Cerrar mensaje de error"
+              (click)="cerrarMensajeError()"
+            >
+              ×
+            </button>
+          </div>
+        }
+
+        <div class="warning-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+            <path d="M12 9v4M12 17h.01"/>
+          </svg>
+
+          <div>
+            <strong>Cierre definitivo de caja</strong>
+            <p>
+              Una vez cerrada, no podrás registrar nuevos cobros,
+              ingresos ni egresos en esta caja.
+            </p>
+          </div>
+        </div>
+
+        <div class="expected-card">
+          <div class="expected-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M6 12h.01M18 12h.01"/>
+            </svg>
+          </div>
+
+          <div>
+            <span>Efectivo esperado</span>
+            <strong>
+              {{ formatearMoneda(montoEsperado()) }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cierre-monto-real">
+            Efectivo contabilizado
+            <span class="required">*</span>
+          </label>
+
+          <div
+            class="currency-input"
+            [class.input-invalid]="
+              intentoEnvio() && errorMontoReal()
+            "
+          >
+            <span>$</span>
+
+            <input
+              id="cierre-monto-real"
+              name="montoReal"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0,00"
+              cdkFocusInitial
+              required
+              [disabled]="
+                isSaving() || !puedeGestionarCaja()
+              "
+              [ngModel]="montoReal()"
+              (ngModelChange)="actualizarMontoReal($event)"
+              [attr.aria-invalid]="
+                intentoEnvio() && !!errorMontoReal()
+              "
+              aria-describedby="monto-real-ayuda"
+            />
+          </div>
+
+          @if (intentoEnvio() && errorMontoReal()) {
+            <small class="field-error" id="monto-real-ayuda">
+              {{ errorMontoReal() }}
+            </small>
+          } @else {
+            <small class="field-help" id="monto-real-ayuda">
+              Ingresá el dinero en efectivo contado físicamente.
+              No incluyas pagos electrónicos.
+            </small>
+          }
+        </div>
+
+        <section
+          class="audit-result"
+          [class.audit-balanced]="resultadoArqueo() === 'Caja cuadrada'"
+          [class.audit-surplus]="resultadoArqueo() === 'Sobrante'"
+          [class.audit-deficit]="resultadoArqueo() === 'Faltante'"
+          aria-live="polite"
+        >
+          <div class="audit-header">
+            <h3>Resultado estimado del arqueo</h3>
+
+            <span class="audit-badge">
+              {{ resultadoArqueo() || 'Pendiente' }}
+            </span>
+          </div>
+
+          <div class="audit-row">
+            <span>Monto esperado</span>
+            <strong>
+              {{ formatearMoneda(montoEsperado()) }}
+            </strong>
+          </div>
+
+          <div class="audit-row">
+            <span>Monto real</span>
+            <strong>
+              {{ formatearMoneda(montoReal()) }}
+            </strong>
+          </div>
+
+          <div class="audit-total">
+            <span>Diferencia</span>
+            <strong>
+              {{ formatearMoneda(diferencia()) }}
+            </strong>
+          </div>
+
+          @if (resultadoArqueo() === 'Caja cuadrada') {
+            <p class="audit-description">
+              El efectivo contabilizado coincide con el esperado.
+            </p>
+          }
+
+          @if (resultadoArqueo() === 'Sobrante') {
+            <p class="audit-description">
+              Hay más efectivo del que debería existir en caja.
+            </p>
+          }
+
+          @if (resultadoArqueo() === 'Faltante') {
+            <p class="audit-description">
+              Hay menos efectivo del esperado en caja.
+            </p>
+          }
+
+          @if (resultadoArqueo() === null) {
+            <p class="audit-description">
+              Ingresá el efectivo contabilizado para calcular
+              la diferencia.
+            </p>
+          }
+        </section>
+
+        <small class="field-help">
+          El servidor calculará el arqueo definitivo al confirmar
+          el cierre.
+        </small>
+
+        <div class="form-group">
+          <label for="cierre-observaciones">
+            Observaciones
+            <span class="optional">(opcional)</span>
+          </label>
+
+          <textarea
+            id="cierre-observaciones"
+            name="observaciones"
+            rows="3"
+            maxlength="500"
+            placeholder="Ingresá observaciones sobre el cierre..."
+            [disabled]="
+              isSaving() || !puedeGestionarCaja()
+            "
+            [ngModel]="observaciones()"
+            (ngModelChange)="actualizarObservaciones($event)"
+            [class.input-invalid]="!!errorObservaciones()"
+          ></textarea>
+
+          <div class="field-footer">
+            @if (errorObservaciones()) {
+              <small class="field-error">
+                {{ errorObservaciones() }}
+              </small>
+            } @else {
+              <small class="field-help">
+                Motivo de diferencias u otra información relevante.
+              </small>
+            }
+
+            <small class="character-count">
+              {{ observaciones().length }}/500
+            </small>
+          </div>
+        </div>
+
+        <label class="confirmation-box">
+          <input
+            id="confirmar-cierre"
+            name="confirmarCierre"
+            type="checkbox"
+            [disabled]="
+              isSaving() || !puedeGestionarCaja()
+            "
+            [ngModel]="cierreConfirmado()"
+            (ngModelChange)="actualizarConfirmacion($event)"
+            [attr.aria-invalid]="
+              intentoEnvio() && !cierreConfirmado()
+            "
+          />
+
+          <span>
+            Confirmo que he contado el efectivo y deseo
+            cerrar definitivamente esta caja.
+          </span>
+        </label>
+
+        @if (intentoEnvio() && !cierreConfirmado()) {
+          <small class="field-error">
+            Debés confirmar el cierre de caja.
+          </small>
+        }
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="button button-secondary"
+          [disabled]="isSaving()"
+          (click)="cancelar()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="button button-danger"
+          [disabled]="
+            isSaving() ||
+            !puedeGestionarCaja() ||
+            !!errorCaja() ||
+            !!errorMontoEsperado()
+          "
+        >
+          @if (isSaving()) {
+            <span class="spinner"></span>
+            Cerrando caja...
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="10" width="16" height="11" rx="2"/>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+            </svg>
+
+            Confirmar cierre
+          }
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

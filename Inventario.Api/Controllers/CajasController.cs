@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Inventario.Api.Authorization;
 using Inventario.Api.Services;
 
+
 namespace Inventario.Api.Controllers
 {
     [ApiController]

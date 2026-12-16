@@ -888,37 +888,24 @@
   (close)="alCerrarFormulario()"
   (cancel)="alCancelarFormulario($event, dialogoProducto)"
 >
-  @if (formularioAbierto()) {
+@if (formularioAbierto()) {
+  <app-producto-formulario
+    [productoEditar]="productoEditar()"
+    (productoCreado)="alCrearProducto($event, dialogoProducto)"
+    (productoActualizado)="alActualizarProducto($event, dialogoProducto)"
+  ></app-producto-formulario>
+
+  <footer class="dialog-footer">
     <button
       type="button"
-      class="dialog-close"
-      aria-label="Cerrar formulario"
-      title="Cerrar formulario"
+      class="btn-secondary"
       [disabled]="formularioProducto()?.guardando() ?? false"
       (click)="cerrarFormulario(dialogoProducto)"
     >
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m18 6-12 12"></path>
-        <path d="m6 6 12 12"></path>
-      </svg>
+      Cancelar
     </button>
-
-    <app-producto-formulario
-      [productoEditar]="productoEditar()"
-      (productoCreado)="alCrearProducto($event, dialogoProducto)"
-      (productoActualizado)="alActualizarProducto($event, dialogoProducto)"
-    ></app-producto-formulario>
-  }
+  </footer>
+}
 </dialog>
 
 <dialog
@@ -927,32 +914,19 @@
   aria-label="Detalle del producto"
   (close)="alCerrarDetalle(dialogoDetalle)"
 >
-  @if (productoDetalleId(); as id) {
+@if (productoDetalleId(); as id) {
+  <app-producto-detalle
+    [productoId]="id"
+  ></app-producto-detalle>
+
+  <footer class="dialog-footer">
     <button
       type="button"
-      class="dialog-close"
-      aria-label="Cerrar detalle"
-      title="Cerrar detalle"
+      class="btn-secondary"
       (click)="cerrarDetalle(dialogoDetalle)"
     >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m18 6-12 12"></path>
-        <path d="m6 6 12 12"></path>
-      </svg>
+      Cerrar
     </button>
-
-    <app-producto-detalle
-      [productoId]="id"
-    ></app-producto-detalle>
-  }
+  </footer>
+}
 </dialog>

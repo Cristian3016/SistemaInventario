@@ -1286,3 +1286,22 @@
 .btn-accion[aria-busy='true'] {
   cursor: wait;
 }
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 24px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .dialog-footer {
+    padding: 16px;
+
+    .btn-secondary {
+      width: 100%;
+    }
+  }
+}

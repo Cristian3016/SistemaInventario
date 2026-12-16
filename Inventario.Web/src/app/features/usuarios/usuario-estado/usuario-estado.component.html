@@ -1,0 +1,132 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="usuario-estado-titulo"
+    aria-describedby="usuario-estado-descripcion"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <div
+        class="confirmation-icon"
+        [class.confirmation-icon--success]="esActivacion()"
+        [class.confirmation-icon--danger]="!esActivacion()"
+      >
+        @if (esActivacion()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12 3 3 5-6" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.3 4.2 2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z" />
+            <path d="M12 9v4M12 17h.01" />
+          </svg>
+        }
+      </div>
+
+      <div>
+        <h2 id="usuario-estado-titulo">
+          {{ titulo() }}
+        </h2>
+
+        <p id="usuario-estado-descripcion">
+          {{
+            esActivacion()
+              ? 'Confirmá la habilitación de esta cuenta.'
+              : 'Confirmá la deshabilitación de esta cuenta.'
+          }}
+        </p>
+      </div>
+    </header>
+
+    <div class="modal-body">
+      @if (errorMessage(); as error) {
+        <div class="error-alert" role="alert">
+          {{ error }}
+        </div>
+      }
+
+      <div class="user-summary">
+        <div class="user-information">
+          <strong>{{ nombreCompleto() }}</strong>
+          <span>{{ usuario().nombreUsuario }}</span>
+          <span>{{ usuario().email }}</span>
+        </div>
+
+        <span
+          class="status-badge"
+          [class.status-badge--active]="usuario().activo"
+          [class.status-badge--inactive]="!usuario().activo"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          {{ usuario().activo ? 'Activo' : 'Inactivo' }}
+        </span>
+      </div>
+
+      @if (esActivacion()) {
+        <div class="information-box information-box--success">
+          <strong>Activación de la cuenta</strong>
+
+          <p>
+            El usuario podrá volver a iniciar sesión y acceder a las
+            funcionalidades correspondientes a los roles que tenga asignados.
+          </p>
+        </div>
+      } @else {
+        <div class="information-box information-box--danger">
+          <strong>Desactivación de la cuenta</strong>
+
+          <p>Al desactivar este usuario:</p>
+
+          <ul>
+            <li>No podrá iniciar sesión en el sistema.</li>
+            <li>Sus sesiones activas serán revocadas.</li>
+            <li>Se conservarán sus datos y roles asignados.</li>
+          </ul>
+
+          <p>Podrás volver a activar su cuenta posteriormente.</p>
+        </div>
+      }
+
+      <p class="confirmation-question">
+        {{
+          esActivacion()
+            ? '¿Estás seguro de que querés activar este usuario?'
+            : '¿Estás seguro de que querés desactivar este usuario?'
+        }}
+      </p>
+    </div>
+
+    <footer class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="cerrar()"
+        cdkFocusInitial
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn"
+        [class.btn-success]="esActivacion()"
+        [class.btn-danger]="!esActivacion()"
+        [disabled]="isSaving()"
+        [attr.aria-busy]="isSaving()"
+        (click)="confirmar()"
+      >
+        @if (isSaving()) {
+          <span class="spinner" aria-hidden="true"></span>
+          Procesando...
+        } @else {
+          {{ titulo() }}
+        }
+      </button>
+    </footer>
+  </section>
+</div>

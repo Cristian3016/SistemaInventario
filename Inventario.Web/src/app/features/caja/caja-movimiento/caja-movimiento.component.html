@@ -1,0 +1,275 @@
+<div class="modal-backdrop">
+  <section
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="movimiento-titulo"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <header class="modal-header">
+      <div
+        class="modal-icon"
+        [class.icon-income]="esIngreso()"
+        [class.icon-expense]="esEgreso()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (esIngreso()) {
+            <path d="M12 3v14m-5-5 5 5 5-5M4 17v4h16v-4"/>
+          } @else {
+            <path d="M12 17V3m-5 5 5-5 5 5M4 17v4h16v-4"/>
+          }
+        </svg>
+      </div>
+
+      <div>
+        <h2 id="movimiento-titulo">{{ titulo() }}</h2>
+        <p>Registrá un movimiento de efectivo en la caja #{{ cajaId() }}.</p>
+      </div>
+    </header>
+
+    <form
+      novalidate
+      [attr.aria-busy]="isSaving()"
+      (ngSubmit)="guardar()"
+    >
+      <div class="modal-body">
+        @if (!puedeGestionarCaja()) {
+          <div class="feedback-error" role="alert">
+            No tenés permisos para registrar movimientos de caja.
+          </div>
+        }
+
+        @if (errorCaja() || errorTipo() || errorEfectivo()) {
+          <div class="feedback-error" role="alert">
+            {{ errorCaja() || errorTipo() || errorEfectivo() }}
+          </div>
+        }
+
+        @if (errorMessage()) {
+          <div class="feedback-error" role="alert">
+            <span>{{ errorMessage() }}</span>
+
+            <button
+              type="button"
+              class="message-close"
+              aria-label="Cerrar mensaje de error"
+              (click)="cerrarMensajeError()"
+            >
+              ×
+            </button>
+          </div>
+        }
+
+        <div
+          class="information-box"
+          [class.information-income]="esIngreso()"
+          [class.information-expense]="esEgreso()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 7h.01"/>
+          </svg>
+
+          <div>
+            <strong>
+              {{ esIngreso() ? 'Ingreso de efectivo' : 'Egreso de efectivo' }}
+            </strong>
+
+            <p>
+              @if (esIngreso()) {
+                Esta operación aumentará el efectivo disponible
+                de la caja.
+              } @else {
+                Esta operación disminuirá el efectivo disponible.
+                No podés retirar un importe superior al saldo actual.
+              }
+            </p>
+          </div>
+        </div>
+
+        <div class="balance-grid">
+          <article class="balance-card">
+            <span>Efectivo disponible</span>
+            <strong>
+              {{ formatearMoneda(efectivoDisponible()) }}
+            </strong>
+          </article>
+
+          <article
+            class="balance-card balance-result"
+            [class.balance-income]="esIngreso()"
+            [class.balance-expense]="esEgreso()"
+          >
+            <span>Saldo estimado resultante</span>
+            <strong>
+              {{ formatearMoneda(efectivoResultante()) }}
+            </strong>
+          </article>
+        </div>
+
+        <div class="form-group">
+          <label for="movimiento-monto">
+            Importe <span class="required">*</span>
+          </label>
+
+          <div
+            class="currency-input"
+            [class.input-invalid]="intentoEnvio() && errorMonto()"
+          >
+            <span>$</span>
+
+            <input
+              id="movimiento-monto"
+              name="monto"
+              type="number"
+              min="0.01"
+              step="0.01"
+              placeholder="0,00"
+              cdkFocusInitial
+              required
+              [disabled]="isSaving() || !puedeGestionarCaja()"
+              [ngModel]="monto()"
+              (ngModelChange)="actualizarMonto($event)"
+              [attr.aria-invalid]="intentoEnvio() && !!errorMonto()"
+              aria-describedby="movimiento-monto-ayuda"
+            />
+          </div>
+
+          @if (intentoEnvio() && errorMonto()) {
+            <small
+              class="field-error"
+              id="movimiento-monto-ayuda"
+            >
+              {{ errorMonto() }}
+            </small>
+          } @else {
+            <small
+              class="field-help"
+              id="movimiento-monto-ayuda"
+            >
+              Ingresá un importe mayor que cero.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="movimiento-concepto">
+            Concepto <span class="required">*</span>
+          </label>
+
+          <input
+            id="movimiento-concepto"
+            name="concepto"
+            type="text"
+            maxlength="200"
+            required
+            [placeholder]="esIngreso()
+              ? 'Ej. Refuerzo de caja'
+              : 'Ej. Gastos operativos'"
+            [disabled]="isSaving() || !puedeGestionarCaja()"
+            [ngModel]="concepto()"
+            (ngModelChange)="actualizarConcepto($event)"
+            [class.input-invalid]="intentoEnvio() && errorConcepto()"
+            [attr.aria-invalid]="intentoEnvio() && !!errorConcepto()"
+            aria-describedby="movimiento-concepto-ayuda"
+          />
+
+          <div class="field-footer">
+            @if (intentoEnvio() && errorConcepto()) {
+              <small
+                class="field-error"
+                id="movimiento-concepto-ayuda"
+              >
+                {{ errorConcepto() }}
+              </small>
+            } @else {
+              <small
+                class="field-help"
+                id="movimiento-concepto-ayuda"
+              >
+                Motivo del movimiento de efectivo.
+              </small>
+            }
+
+            <small class="character-count">
+              {{ concepto().length }}/200
+            </small>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="movimiento-observacion">
+            Observación
+            <span class="optional">(opcional)</span>
+          </label>
+
+          <textarea
+            id="movimiento-observacion"
+            name="observacion"
+            rows="3"
+            maxlength="500"
+            placeholder="Ingresá información adicional..."
+            [disabled]="isSaving() || !puedeGestionarCaja()"
+            [ngModel]="observacion()"
+            (ngModelChange)="actualizarObservacion($event)"
+            [class.input-invalid]="!!errorObservacion()"
+          ></textarea>
+
+          <div class="field-footer">
+            @if (errorObservacion()) {
+              <small class="field-error">
+                {{ errorObservacion() }}
+              </small>
+            } @else {
+              <small class="field-help">
+                Información adicional del movimiento.
+              </small>
+            }
+
+            <small class="character-count">
+              {{ observacion().length }}/500
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="button button-secondary"
+          [disabled]="isSaving()"
+          (click)="cancelar()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="button button-register"
+          [class.button-income]="esIngreso()"
+          [class.button-expense]="esEgreso()"
+          [disabled]="
+            isSaving() ||
+            !puedeGestionarCaja() ||
+            !!errorCaja() ||
+            !!errorTipo() ||
+            !!errorEfectivo()
+          "
+        >
+          @if (isSaving()) {
+            <span class="spinner"></span>
+            Registrando...
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m8 12 3 3 5-6"/>
+            </svg>
+
+            {{ titulo() }}
+          }
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

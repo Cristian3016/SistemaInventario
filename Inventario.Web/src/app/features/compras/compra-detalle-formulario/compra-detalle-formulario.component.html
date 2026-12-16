@@ -1,0 +1,368 @@
+<section class="detalle-formulario">
+  <header class="form-header">
+    <span class="form-eyebrow">
+      Gestión de compras
+    </span>
+
+    <h2
+  id="compra-detalle-formulario-titulo"
+  tabindex="-1"
+>
+  {{ modoEdicion() ? 'Editar producto' : 'Agregar producto' }}
+</h2>
+
+    <p>
+      {{
+        modoEdicion()
+          ? 'Modificá la cantidad y el precio unitario del producto.'
+          : 'Agregá un producto del proveedor a la compra.'
+      }}
+    </p>
+  </header>
+
+  <form
+    [formGroup]="formulario"
+    (ngSubmit)="guardarDetalle()"
+    novalidate
+  >
+    <div class="form-body">
+      @if (errorMessage()) {
+        <div class="alert alert-error" role="alert">
+          <span>{{ errorMessage() }}</span>
+
+          <button
+            type="button"
+            class="alert-close"
+            aria-label="Cerrar mensaje de error"
+            (click)="cerrarMensajeError()"
+          >
+            &times;
+          </button>
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <span class="loading-spinner"></span>
+
+          <strong>Cargando productos</strong>
+
+          <p>
+            Obteniendo los productos vinculados al proveedor.
+          </p>
+        </div>
+      } @else if (errorProductos()) {
+        <div class="products-error" role="alert">
+          <strong>
+            No se pudieron cargar los productos
+          </strong>
+
+          <p>{{ errorProductos() }}</p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cargarProductos()"
+          >
+            Reintentar
+          </button>
+        </div>
+      } @else if (productosDisponibles().length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+              <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+            </svg>
+          </div>
+
+          <strong>
+            No hay productos disponibles
+          </strong>
+
+          <p>
+            No existen productos activos disponibles para
+            agregar a esta compra.
+          </p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cargarProductos()"
+          >
+            Actualizar productos
+          </button>
+        </div>
+      } @else {
+        <div class="form-group">
+          <label for="compraProducto">
+            Producto <span class="required">*</span>
+          </label>
+
+          <select
+            id="compraProducto"
+            class="form-control"
+            formControlName="productoId"
+            [class.invalid]="
+              intentoGuardar() && !productoSeleccionado()
+            "
+            aria-describedby="producto-ayuda"
+          >
+            <option [ngValue]="null">
+              Seleccioná un producto
+            </option>
+
+            @for (
+              producto of productosDisponibles();
+              track producto.id
+            ) {
+              <option [ngValue]="producto.id">
+                {{ producto.nombre }}
+                {{
+                  producto.codigoSku
+                    ? ' — ' + producto.codigoSku
+                    : ''
+                }}
+              </option>
+            }
+          </select>
+
+          <small id="producto-ayuda" class="field-help">
+            {{
+              modoEdicion()
+                ? 'No se puede modificar el producto de un detalle existente.'
+                : 'Solo se muestran productos activos vinculados al proveedor.'
+            }}
+          </small>
+
+          @if (
+            intentoGuardar() &&
+            !productoSeleccionado()
+          ) {
+            <span class="field-error">
+              Debés seleccionar un producto disponible.
+            </span>
+          }
+        </div>
+
+        @if (productoSeleccionado(); as producto) {
+          <section
+            class="product-summary"
+            aria-label="Información del producto seleccionado"
+          >
+            <div class="product-heading">
+              <div class="product-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                  <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+                </svg>
+              </div>
+
+              <div>
+                <strong>{{ producto.nombre }}</strong>
+
+                <span>
+                  {{ producto.codigoSku || 'Sin código SKU' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="product-data">
+              <div class="product-data-item">
+                <span>Stock actual</span>
+
+                <strong>
+                  {{ formatearCantidad(producto.stock) }}
+                  {{ producto.abreviatura || '' }}
+                </strong>
+              </div>
+
+              <div class="product-data-item">
+                <span>Unidad de medida</span>
+
+                <strong>
+                  {{ producto.unidadMedida || 'Sin asignar' }}
+                </strong>
+              </div>
+
+              <div class="product-data-item">
+                <span>Cantidades fraccionadas</span>
+
+                <strong
+                  class="fraction-badge"
+                  [class.fraction-enabled]="permiteFracciones()"
+                >
+                  {{ permiteFracciones() ? 'Permitidas' : 'No permitidas' }}
+                </strong>
+              </div>
+            </div>
+          </section>
+        }
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="compraCantidad">
+              Cantidad <span class="required">*</span>
+            </label>
+
+            <input
+              id="compraCantidad"
+              type="number"
+              class="form-control"
+              formControlName="cantidad"
+              [attr.step]="pasoCantidad()"
+              [attr.min]="pasoCantidad()"
+              [class.invalid]="
+                (campos.cantidad.touched || intentoGuardar()) &&
+                !!errorCantidad()
+              "
+              placeholder="0"
+              aria-describedby="cantidad-ayuda"
+            />
+
+            <small
+              id="cantidad-ayuda"
+              class="field-help"
+            >
+              {{
+                permiteFracciones()
+                  ? 'Hasta tres decimales.'
+                  : 'Ingresá una cantidad entera.'
+              }}
+            </small>
+
+            @if (
+              (campos.cantidad.touched || intentoGuardar()) &&
+              errorCantidad()
+            ) {
+              <span class="field-error">
+                {{ errorCantidad() }}
+              </span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="compraPrecioUnitario">
+              Precio unitario <span class="required">*</span>
+            </label>
+
+            <div class="currency-input">
+              <span class="currency-prefix">$</span>
+
+              <input
+                id="compraPrecioUnitario"
+                type="number"
+                class="form-control"
+                formControlName="precioUnitario"
+                min="0.01"
+                step="0.01"
+                placeholder="0,00"
+                [class.invalid]="
+                  (campos.precioUnitario.touched || intentoGuardar()) &&
+                  !!errorPrecio()
+                "
+                aria-describedby="precio-ayuda"
+              />
+            </div>
+
+            <small
+              id="precio-ayuda"
+              class="field-help"
+            >
+              Importe en pesos argentinos.
+            </small>
+
+            @if (
+              (campos.precioUnitario.touched || intentoGuardar()) &&
+              errorPrecio()
+            ) {
+              <span class="field-error">
+                {{ errorPrecio() }}
+              </span>
+            }
+          </div>
+        </div>
+
+        <section
+          class="subtotal-card"
+          aria-live="polite"
+        >
+          <div>
+            <span class="subtotal-label">
+              Subtotal del producto
+            </span>
+
+            <p>
+              Cantidad × precio unitario
+            </p>
+          </div>
+
+          <strong class="subtotal-value">
+            {{ formatearMoneda(subtotal() ?? 0) }}
+          </strong>
+        </section>
+
+        @if (errorSubtotal()) {
+          <span class="field-error">
+            {{ errorSubtotal() }}
+          </span>
+        }
+
+        <div class="info-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5M12 7h.01"/>
+          </svg>
+
+          <p>
+            El stock no se actualizará hasta que la compra
+            sea confirmada.
+          </p>
+        </div>
+      }
+    </div>
+
+    <footer class="form-footer">
+      <button
+        type="button"
+        class="btn btn-secondary btn-cancel"
+        [disabled]="isSaving()"
+        (click)="cancelarFormulario()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        class="btn btn-primary btn-save"
+        [disabled]="
+          isSaving() ||
+          isLoading() ||
+          !!errorProductos() ||
+          productosDisponibles().length === 0 ||
+          (modoEdicion() && !productoSeleccionado())
+        "
+      >
+        @if (isSaving()) {
+          <span class="button-spinner"></span>
+
+          Guardando...
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (modoEdicion()) {
+              <path d="m5 12 4 4L19 6"/>
+            } @else {
+              <path d="M12 5v14M5 12h14"/>
+            }
+          </svg>
+
+          {{
+            modoEdicion()
+              ? 'Guardar cambios'
+              : 'Agregar producto'
+          }}
+        }
+      </button>
+    </footer>
+  </form>
+</section>

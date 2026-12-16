@@ -1,0 +1,1135 @@
+<section class="venta-detalle">
+  <header class="modal-header">
+    <div class="modal-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/>
+        <path d="M9 8h6M9 12h6M9 16h3"/>
+      </svg>
+    </div>
+
+    <div class="modal-heading">
+      <span class="modal-eyebrow">
+        Gestión comercial
+      </span>
+
+      <h2 id="venta-detalle-titulo">
+        Detalle de venta #{{ ventaId() }}
+      </h2>
+
+      <p>
+        Consultá la información y los productos de la venta.
+      </p>
+    </div>
+
+    @if (puedeVerVentas() && venta(); as ventaActual) {
+      <span
+        class="status-badge header-status"
+        [class.status-draft]="ventaActual.estado === 'Borrador'"
+        [class.status-confirmed]="ventaActual.estado === 'Confirmada'"
+        [class.status-cancelled]="ventaActual.estado === 'Anulada'"
+      >
+        <span class="status-dot"></span>
+        {{ ventaActual.estado }}
+      </span>
+    }
+  </header>
+
+  <div class="modal-body">
+    @if (!puedeVerVentas()) {
+      <div class="alert alert-error" role="alert">
+        No tenés permisos para consultar ventas.
+      </div>
+    } @else {
+      @if (errorMessage()) {
+        <div class="alert alert-error" role="alert">
+          <span>{{ errorMessage() }}</span>
+
+          <button
+            type="button"
+            class="alert-close"
+            aria-label="Cerrar mensaje de error"
+            (click)="cerrarMensajeError()"
+          >
+            &times;
+          </button>
+        </div>
+      }
+
+      @if (successMessage()) {
+        <div class="alert alert-success" role="status">
+          <span>{{ successMessage() }}</span>
+
+          <button
+            type="button"
+            class="alert-close"
+            aria-label="Cerrar mensaje de éxito"
+            (click)="cerrarMensajeExito()"
+          >
+            &times;
+          </button>
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="loading-state" role="status">
+          <div class="loading-spinner"></div>
+
+          <h3>Cargando detalle de venta</h3>
+
+          <p>Obteniendo información del servidor...</p>
+        </div>
+      } @else if (errorCarga()) {
+        <div class="empty-state">
+          <h3>No se pudo cargar la venta</h3>
+
+          <p>
+            Intentá consultar la información nuevamente.
+          </p>
+
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cargarVenta()"
+          >
+            Reintentar
+          </button>
+        </div>
+      } @else if (venta(); as ventaActual) {
+        <section class="information-section">
+          <h3>Información general</h3>
+
+          <div class="information-grid">
+            <article class="information-card">
+              <span class="information-label">
+                Cliente
+              </span>
+
+              <strong>
+                {{ ventaActual.cliente }}
+              </strong>
+
+              <small>
+                @if (ventaActual.clienteId !== null) {
+                  Cliente #{{ ventaActual.clienteId }}
+                } @else {
+                  Sin cliente asociado
+                }
+              </small>
+            </article>
+
+            <article class="information-card">
+              <span class="information-label">
+                Número de comprobante
+              </span>
+
+              <strong>
+                {{
+                  ventaActual.numeroComprobante ||
+                  'Sin comprobante'
+                }}
+              </strong>
+            </article>
+
+            <article class="information-card">
+              <span class="information-label">
+                Fecha y hora
+              </span>
+
+              <strong>
+                {{ formatearFecha(ventaActual.fechaVenta) }}
+              </strong>
+            </article>
+
+            <article class="information-card">
+              <span class="information-label">
+                Estado de la venta
+              </span>
+
+              <div>
+                <span
+                  class="status-badge"
+                  [class.status-draft]="esBorrador()"
+                  [class.status-confirmed]="esConfirmada()"
+                  [class.status-cancelled]="esAnulada()"
+                >
+                  <span class="status-dot"></span>
+                  {{ ventaActual.estado }}
+                </span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="summary-grid">
+          <article class="summary-card products-summary">
+            <div class="summary-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+              </svg>
+            </div>
+
+            <div class="summary-information">
+              <span>Productos diferentes</span>
+
+              <strong>
+                {{ cantidadProductos() }}
+              </strong>
+            </div>
+          </article>
+
+          <article class="summary-card total-summary">
+            <div class="summary-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2"/>
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M7 12h.01M17 12h.01"/>
+              </svg>
+            </div>
+
+            <div class="summary-information">
+              <span>Total de la venta</span>
+
+              <strong>
+                {{ formatearMoneda(totalVenta()) }}
+              </strong>
+            </div>
+          </article>
+        </section>
+
+        @if (esBorrador()) {
+          <div class="information-box information-draft">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 11v5M12 8h.01"/>
+            </svg>
+
+            <div>
+              <strong>Venta en borrador</strong>
+
+              <p>
+                La venta todavía no está confirmada
+                y no ha generado movimientos de stock.
+              </p>
+            </div>
+          </div>
+        } @else if (esConfirmada()) {
+          <div class="information-box information-confirmed">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m8 12 3 3 5-6"/>
+            </svg>
+
+            <div>
+              <strong>Venta confirmada</strong>
+
+              <p>
+                La operación ha generado los movimientos
+                de salida correspondientes.
+              </p>
+            </div>
+          </div>
+        } @else if (esAnulada()) {
+          <div class="information-box information-cancelled">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 9 6 6M15 9l-6 6"/>
+            </svg>
+
+            <div>
+              <strong>Venta anulada</strong>
+
+              <p>
+                Esta operación no admite modificaciones
+                ni registros de cobros.
+              </p>
+            </div>
+          </div>
+        }
+        
+@if (mostrarConfirmacionVenta()) {
+  <section
+    class="sale-confirmation"
+    aria-labelledby="sale-confirmation-title"
+  >
+    <div class="sale-confirmation-header">
+      <div class="sale-confirmation-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="m8 12 3 3 5-6"/>
+        </svg>
+      </div>
+
+      <div class="sale-confirmation-content">
+        <h3 id="sale-confirmation-title">
+          Confirmar venta
+        </h3>
+
+        <p>
+          ¿Estás seguro de que querés confirmar esta venta?
+        </p>
+      </div>
+    </div>
+
+    <div class="sale-confirmation-summary">
+      <div>
+        <span>Número de venta</span>
+        <strong>#{{ ventaId() }}</strong>
+      </div>
+
+      <div>
+        <span>Productos diferentes</span>
+        <strong>{{ cantidadProductos() }}</strong>
+      </div>
+
+      <div>
+        <span>Importe total</span>
+        <strong>
+          {{ formatearMoneda(totalVenta()) }}
+        </strong>
+      </div>
+    </div>
+
+    <div class="sale-confirmation-warning">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3 2 21h20L12 3Z"/>
+        <path d="M12 9v5M12 17h.01"/>
+      </svg>
+
+      <div>
+        <strong>Importante</strong>
+
+        <ul>
+          <li>Se descontará el stock de los productos.</li>
+          <li>Se registrarán los movimientos de inventario.</li>
+          <li>No podrás modificar ni anular la venta.</li>
+          <li>Podrás registrar los cobros correspondientes.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sale-confirmation-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="cancelarConfirmacionVenta()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-success btn-confirmar-operacion"
+        [disabled]="!puedeConfirmarVenta()"
+        (click)="confirmarVenta()"
+      >
+        @if (isSaving()) {
+          <span class="button-spinner"></span>
+          Confirmando...
+        } @else {
+          Confirmar operación
+        }
+      </button>
+    </div>
+  </section>
+}
+@if (mostrarConfirmacionAnulacion()) {
+  <section
+    class="sale-cancellation"
+    aria-labelledby="sale-cancellation-title"
+  >
+    <div class="sale-cancellation-header">
+      <div class="sale-cancellation-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="m9 9 6 6M15 9l-6 6"/>
+        </svg>
+      </div>
+
+      <div class="sale-cancellation-content">
+        <h3 id="sale-cancellation-title">
+          Anular venta
+        </h3>
+
+        <p>
+          ¿Estás seguro de que querés anular esta venta?
+        </p>
+      </div>
+    </div>
+
+    <div class="sale-cancellation-summary">
+      <div>
+        <span>Número de venta</span>
+        <strong>#{{ ventaId() }}</strong>
+      </div>
+
+      <div>
+        <span>Productos diferentes</span>
+        <strong>{{ cantidadProductos() }}</strong>
+      </div>
+
+      <div>
+        <span>Importe total</span>
+        <strong>
+          {{ formatearMoneda(totalVenta()) }}
+        </strong>
+      </div>
+    </div>
+
+    <div class="sale-cancellation-warning">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3 2 21h20L12 3Z"/>
+        <path d="M12 9v5M12 17h.01"/>
+      </svg>
+
+      <div>
+        <strong>Importante</strong>
+
+        <ul>
+          <li>La venta cambiará al estado Anulada.</li>
+          <li>No se generarán movimientos de stock.</li>
+          <li>No podrás modificar ni confirmar la venta.</li>
+          <li>No se podrán registrar cobros.</li>
+          <li>Esta operación no se puede revertir.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sale-cancellation-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="cancelarAnulacionVenta()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-danger btn-confirmar-anulacion"
+        [disabled]="!puedeAnularVenta()"
+        (click)="anularVenta()"
+      >
+        @if (isSaving()) {
+          <span class="button-spinner"></span>
+          Anulando...
+        } @else {
+          Confirmar anulación
+        }
+      </button>
+    </div>
+  </section>
+}
+        <section class="products-section">
+          <header class="section-header">
+            <div>
+              <h3>Productos de la venta</h3>
+
+              <p>
+                Detalle de cantidades, precios y subtotales.
+              </p>
+            </div>
+
+            <div class="section-actions">
+              <span class="results-count">
+                {{ cantidadProductos() }}
+                {{
+                  cantidadProductos() === 1
+                    ? 'producto'
+                    : 'productos'
+                }}
+              </span>
+
+              @if (esBorrador() && puedeGestionarVentas()) {
+                <button
+                  type="button"
+                  class="btn btn-primary btn-agregar-producto"
+                  [disabled]="!puedeSolicitarEliminacion()"
+                  (click)="abrirFormularioProducto()"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+
+                  Agregar producto
+                </button>
+              }
+            </div>
+          </header>
+
+          @if (detalleEliminando(); as detalle) {
+            <section
+              class="delete-confirmation"
+              aria-labelledby="delete-confirmation-title"
+            >
+              <div class="delete-confirmation-header">
+                <div class="delete-confirmation-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3 2 21h20L12 3Z"/>
+                    <path d="M12 9v5"/>
+                    <path d="M12 17h.01"/>
+                  </svg>
+                </div>
+
+                <div class="delete-confirmation-content">
+                  <h3 id="delete-confirmation-title">
+                    Eliminar producto
+                  </h3>
+
+                  <p>
+                    ¿Estás seguro de que querés eliminar
+                    <strong>{{ detalle.producto }}</strong>
+                    de esta venta?
+                  </p>
+                </div>
+              </div>
+
+              <div class="delete-confirmation-summary">
+                <div>
+                  <span>Cantidad</span>
+
+                  <strong>
+                    {{ formatearCantidad(detalle.cantidad) }}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Subtotal a descontar</span>
+
+                  <strong>
+                    {{ formatearMoneda(detalle.subtotal) }}
+                  </strong>
+                </div>
+              </div>
+
+              <div class="delete-confirmation-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  [disabled]="isSaving()"
+                  (click)="cancelarEliminarProducto()"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  [disabled]="!puedeEliminarProducto()"
+                  (click)="eliminarProducto()"
+                >
+                  {{
+                    isSaving()
+                      ? 'Eliminando...'
+                      : 'Confirmar eliminación'
+                  }}
+                </button>
+              </div>
+            </section>
+          }
+
+          @if (
+            mostrarFormularioProducto() &&
+            esBorrador() &&
+            puedeGestionarVentas()
+          ) {
+            <section
+              class="product-form-panel"
+              [class.product-form-editing]="esEdicionProducto()"
+              aria-labelledby="agregar-producto-titulo"
+            >
+              <header class="product-form-header">
+                <h4 id="agregar-producto-titulo">
+                  {{
+                    esEdicionProducto()
+                      ? 'Editar producto de la venta'
+                      : 'Agregar producto a la venta'
+                  }}
+                </h4>
+
+                <p>
+                  @if (esEdicionProducto()) {
+                    Modificá la cantidad o el precio
+                    unitario del producto seleccionado.
+                  } @else {
+                    Seleccioná un producto e ingresá
+                    la cantidad y el precio unitario.
+                  }
+                </p>
+              </header>
+
+              @if (errorFormularioProducto()) {
+                <div
+                  class="alert alert-error"
+                  role="alert"
+                >
+                  {{ errorFormularioProducto() }}
+                </div>
+              }
+
+              @if (isLoadingProductos()) {
+                <div
+                  class="product-loading-state"
+                  role="status"
+                >
+                  <div class="loading-spinner"></div>
+
+                  <span>Cargando productos disponibles...</span>
+                </div>
+              } @else if (errorProductos()) {
+                <div class="alert alert-error" role="alert">
+                  {{ errorProductos() }}
+                </div>
+
+                <div class="product-form-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="cerrarFormularioProducto()"
+                  >
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-reintentar-productos"
+                    [disabled]="!puedeModificarVenta()"
+                    (click)="cargarProductos()"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              } @else if (
+                !esEdicionProducto() &&
+                productosDisponibles().length === 0
+              ) {
+                <div class="product-empty-state">
+                  <strong>
+                    No hay productos disponibles
+                  </strong>
+
+                  <p>
+                    No existen productos con stock disponible
+                    que todavía no estén agregados a esta venta.
+                  </p>
+                </div>
+
+                <div class="product-form-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="cerrarFormularioProducto()"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              } @else {
+                <form
+                  class="product-form"
+                  (ngSubmit)="guardarProducto()"
+                  novalidate
+                >
+                  @if (esEdicionProducto()) {
+                    @if (detalleEditando(); as detalle) {
+                      <div class="editing-product-information">
+                        <div class="editing-product-icon">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                            <path d="M3 8v8l9 5 9-5V8M12 13v8"/>
+                          </svg>
+                        </div>
+
+                        <div>
+                          <span>Producto que estás editando</span>
+
+                          <strong>{{ detalle.producto }}</strong>
+
+                          <small>
+                            No se puede cambiar el producto asociado.
+                          </small>
+                        </div>
+                      </div>
+                    }
+                  } @else {
+                    <div class="form-group">
+                      <label for="buscarProductoVenta">
+                        Buscar producto
+                      </label>
+
+                      <input
+                        id="buscarProductoVenta"
+                        name="buscarProductoVenta"
+                        type="search"
+                        class="form-control"
+                        placeholder="Nombre o código SKU"
+                        autocomplete="off"
+                        [ngModel]="busquedaProducto()"
+                        (ngModelChange)="actualizarBusquedaProducto($event)"
+                        [disabled]="isSaving()"
+                      />
+                    </div>
+
+                    <div class="form-group">
+                      <label for="productoVenta">
+                        Producto
+                        <span class="required-mark">*</span>
+                      </label>
+
+                      <select
+                        id="productoVenta"
+                        name="productoVenta"
+                        class="form-control"
+                        [ngModel]="productoSeleccionadoId()"
+                        (ngModelChange)="seleccionarProducto($event)"
+                        [disabled]="isSaving()"
+                        required
+                      >
+                        <option [ngValue]="null">
+                          Seleccioná un producto
+                        </option>
+
+                        @if (productoSeleccionado(); as seleccionado) {
+                          @if (!productosFiltrados().includes(seleccionado)) {
+                            <option [ngValue]="seleccionado.id">
+                              {{ seleccionado.nombre }}
+                              — {{ seleccionado.codigoSku }}
+                            </option>
+                          }
+                        }
+
+                        @for (
+                          producto of productosFiltrados();
+                          track producto.id
+                        ) {
+                          <option [ngValue]="producto.id">
+                            {{ producto.nombre }}
+                            — {{ producto.codigoSku }}
+                          </option>
+                        }
+                      </select>
+
+                      @if (productosFiltrados().length === 0) {
+                        <small class="field-hint">
+                          No se encontraron productos
+                          que coincidan con la búsqueda.
+                        </small>
+                      }
+                    </div>
+                  }
+
+                  @if (productoSeleccionado(); as producto) {
+                    <div class="selected-product-information">
+                      <div class="selected-product-item">
+                        <span>Código SKU</span>
+
+                        <strong>
+                          {{ producto.codigoSku || 'Sin código' }}
+                        </strong>
+                      </div>
+
+                      <div class="selected-product-item">
+                        <span>Stock disponible</span>
+
+                        <strong class="stock-value">
+                          {{ formatearCantidad(producto.stock) }}
+                        </strong>
+                      </div>
+
+                      <div class="selected-product-item">
+                        <span>Unidad de medida</span>
+
+                        <strong>
+                          {{ producto.unidadMedida || 'Sin unidad' }}
+                        </strong>
+                      </div>
+
+                      <div class="selected-product-item">
+                        <span>Permite fracciones</span>
+
+                        <strong>
+                          {{ producto.permiteFracciones ? 'Sí' : 'No' }}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div class="product-fields">
+                      <div class="form-group">
+                        <label for="cantidadProductoVenta">
+                          Cantidad
+                          <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                          id="cantidadProductoVenta"
+                          name="cantidadProductoVenta"
+                          type="number"
+                          class="form-control"
+                          [min]="pasoCantidad()"
+                          [max]="stockDisponible()"
+                          [step]="pasoCantidad()"
+                          [ngModel]="cantidad()"
+                          (ngModelChange)="actualizarCantidad($event)"
+                          [disabled]="isSaving()"
+                          required
+                        />
+
+                        <small class="field-hint">
+                          @if (permiteFracciones()) {
+                            Admite hasta tres decimales.
+                          } @else {
+                            Solo admite cantidades enteras.
+                          }
+                        </small>
+
+                        @if (
+                          cantidad() !== null &&
+                          cantidad()! > stockDisponible()
+                        ) {
+                          <small class="field-error">
+                            La cantidad supera el stock disponible.
+                          </small>
+                        }
+                      </div>
+
+                      <div class="form-group">
+                        <label for="precioProductoVenta">
+                          Precio unitario
+                          <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                          id="precioProductoVenta"
+                          name="precioProductoVenta"
+                          type="number"
+                          class="form-control"
+                          min="0.01"
+                          step="0.01"
+                          [ngModel]="precioUnitario()"
+                          (ngModelChange)="actualizarPrecioUnitario($event)"
+                          [disabled]="isSaving()"
+                          required
+                        />
+
+                        <small class="field-hint">
+                          Importe expresado en pesos argentinos.
+                        </small>
+                      </div>
+                    </div>
+
+                    @if (esEdicionProducto()) {
+                      @if (detalleEditando(); as detalle) {
+                        <div class="previous-subtotal">
+                          <span>Subtotal anterior</span>
+
+                          <strong>
+                            {{ formatearMoneda(detalle.subtotal) }}
+                          </strong>
+                        </div>
+                      }
+                    }
+
+                    <div class="product-subtotal-preview">
+                      <div>
+                        <span>
+                          {{
+                            esEdicionProducto()
+                              ? 'Nuevo subtotal'
+                              : 'Subtotal del producto'
+                          }}
+                        </span>
+
+                        <small>
+                          Cantidad × precio unitario
+                        </small>
+                      </div>
+
+                      <strong>
+                        {{ formatearMoneda(subtotalProducto()) }}
+                      </strong>
+                    </div>
+
+                    @if (
+                      esEdicionProducto() &&
+                      !hayCambiosProducto()
+                    ) {
+                      <div class="no-changes-message">
+                        No hay cambios pendientes para guardar.
+                      </div>
+                    }
+                  }
+
+                  <div class="product-form-actions">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-cancelar-producto"
+                      [disabled]="isSaving()"
+                      (click)="cerrarFormularioProducto()"
+                    >
+                      Cancelar
+                    </button>
+
+                    <button
+                      type="submit"
+                      class="btn btn-primary btn-guardar-producto"
+                      [disabled]="
+                        !puedeModificarVenta() ||
+                        isLoadingProductos() ||
+                        !!errorProductos() ||
+                        productoSeleccionado() === null ||
+                        (esEdicionProducto() && !hayCambiosProducto())
+                      "
+                    >
+                      @if (isSaving()) {
+                        <span class="button-spinner"></span>
+
+                        {{
+                          esEdicionProducto()
+                            ? 'Guardando...'
+                            : 'Agregando...'
+                        }}
+                      } @else if (esEdicionProducto()) {
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m5 12 4 4L19 6"/>
+                        </svg>
+
+                        Guardar cambios
+                      } @else {
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 5v14M5 12h14"/>
+                        </svg>
+
+                        Agregar producto
+                      }
+                    </button>
+                  </div>
+                </form>
+              }
+
+              @if (isLoadingProductos()) {
+                <div class="product-form-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="cerrarFormularioProducto()"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              }
+            </section>
+          }
+
+          @if (ventaActual.detalles.length === 0) {
+            <div class="empty-state products-empty">
+              <svg
+                class="empty-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M2 3h3l3 12h11l3-8H6"/>
+                <circle cx="9" cy="20" r="1"/>
+                <circle cx="19" cy="20" r="1"/>
+              </svg>
+
+              <h3>No hay productos agregados</h3>
+
+              <p>
+                Esta venta todavía no tiene productos registrados.
+              </p>
+            </div>
+          } @else {
+            <div class="table-container">
+              <table class="products-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Cantidad</th>
+                    <th scope="col">Precio unitario</th>
+                    <th scope="col">Subtotal</th>
+
+                    @if (esBorrador() && puedeGestionarVentas()) {
+                      <th
+                        scope="col"
+                        class="actions-header"
+                      >
+                        Acciones
+                      </th>
+                    }
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (
+                    detalle of ventaActual.detalles;
+                    track detalle.id
+                  ) {
+                    <tr
+                      [class.editing-row]="
+                        detalleEditandoId() === detalle.id
+                      "
+                    >
+                      <td>
+                        <div class="product-information">
+                          <strong>{{ detalle.producto }}</strong>
+
+                          <small>
+                            Producto #{{ detalle.productoId }}
+                          </small>
+                        </div>
+                      </td>
+
+                      <td class="quantity-cell">
+                        {{ formatearCantidad(detalle.cantidad) }}
+                      </td>
+
+                      <td class="price-cell">
+                        {{ formatearMoneda(detalle.precioUnitario) }}
+                      </td>
+
+                      <td class="subtotal-cell">
+                        {{ formatearMoneda(detalle.subtotal) }}
+                      </td>
+
+                      @if (esBorrador() && puedeGestionarVentas()) {
+                        <td class="actions-cell">
+                          <div class="product-row-actions">
+                            <button
+                              type="button"
+                              class="btn btn-secondary btn-editar-producto"
+                              [disabled]="!puedeSolicitarEliminacion()"
+                              [attr.aria-label]="'Editar producto ' + detalle.producto"
+                              (click)="abrirEdicionProducto(detalle)"
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m16 3 5 5-12 12H4v-5L16 3Z"/>
+                                <path d="m13 6 5 5"/>
+                              </svg>
+
+                              Editar
+                            </button>
+
+                            <button
+                              type="button"
+                              class="btn btn-eliminar-producto"
+                              [disabled]="!puedeSolicitarEliminacion()"
+                              [attr.aria-label]="'Eliminar producto ' + detalle.producto"
+                              (click)="solicitarEliminarProducto(detalle)"
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 6h18M9 6V3h6v3"/>
+                                <path d="m5 6 1 15h12l1-15M10 10v7M14 10v7"/>
+                              </svg>
+
+                              Eliminar
+                            </button>
+                          </div>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+
+                <tfoot>
+                  <tr>
+                    <td colspan="3">Total de la venta</td>
+
+                    <td class="total-cell">
+                      {{ formatearMoneda(totalVenta()) }}
+                    </td>
+
+                    @if (esBorrador() && puedeGestionarVentas()) {
+                      <td></td>
+                    }
+                  </tr>
+                </tfoot>
+                          </table>
+            </div>
+          }
+        </section>
+
+        @if (esConfirmada() && puedeVerVentas()) {
+          <section class="sale-payments-section">
+            <app-venta-cobros
+              [ventaId]="ventaActual.id"
+              (cobroRegistrado)="onCobroRegistrado($event)"
+              (guardadoEnCurso)="onGuardadoCobroEnCurso($event)"
+              (formularioAbierto)="onFormularioCobroAbierto($event)"
+            ></app-venta-cobros>
+          </section>
+        }
+        
+      }
+    }
+  </div>
+
+<footer class="modal-footer">
+  @if (puedeVerVentas()) {
+    <button
+      type="button"
+      class="btn btn-secondary btn-refresh"
+      [disabled]="
+        isLoading() ||
+        operacionEnCurso() ||
+        mostrarFormularioProducto() ||
+        mostrarConfirmacionEliminar() ||
+        mostrarConfirmacionVenta() ||
+        mostrarConfirmacionAnulacion() ||
+        mostrarFormularioCobro()
+      "
+      (click)="cargarVenta()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 7v5h-5M4 17v-5h5"/>
+        <path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/>
+      </svg>
+
+      Actualizar
+    </button>
+  }
+
+  @if (
+    puedeVerVentas() &&
+    puedeGestionarVentas() &&
+    esBorrador()
+  ) {
+    <button
+      type="button"
+      class="btn btn-danger btn-anular-venta"
+      [disabled]="!puedeSolicitarAnulacionVenta()"
+      (click)="solicitarAnulacionVenta()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m9 9 6 6M15 9l-6 6"/>
+      </svg>
+
+      Anular venta
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-success btn-confirmar-venta"
+      [disabled]="!puedeSolicitarConfirmacionVenta()"
+      (click)="solicitarConfirmacionVenta()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="m8 12 3 3 5-6"/>
+      </svg>
+
+      Confirmar venta
+    </button>
+  }
+
+  <button
+    type="button"
+    class="btn btn-secondary btn-close"
+    [disabled]="operacionEnCurso()"
+    (click)="cerrarDetalle()"
+  >
+    Cerrar
+  </button>
+</footer>
+</section>

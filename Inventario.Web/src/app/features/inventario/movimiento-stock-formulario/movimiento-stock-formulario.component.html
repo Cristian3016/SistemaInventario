@@ -1,0 +1,349 @@
+<section class="formulario-container">
+  <header class="formulario-header">
+    <span class="formulario-eyebrow">
+      Gestión de inventario
+    </span>
+
+    <h2>Nuevo movimiento de stock</h2>
+
+    <p>
+      Registrá una entrada o salida de mercadería.
+    </p>
+  </header>
+
+  <form
+    [formGroup]="formulario"
+    (ngSubmit)="registrarMovimiento()"
+    novalidate
+  >
+    <div class="formulario-body">
+      @if (errorMessage()) {
+        <div class="alert-error" role="alert">
+          <span>{{ errorMessage() }}</span>
+
+          <button
+            type="button"
+            class="alert-close"
+            aria-label="Cerrar mensaje de error"
+            (click)="cerrarMensajeError()"
+          >
+            &times;
+          </button>
+        </div>
+      }
+
+      @if (productosActivos().length === 0) {
+        <div class="aviso aviso-warning" role="status">
+          No hay productos activos disponibles para registrar
+          movimientos de stock.
+        </div>
+      }
+
+      <fieldset
+        class="formulario-campos"
+        [disabled]="isSaving()"
+      >
+        <div class="form-group">
+          <label for="productoId">
+            Producto <span class="required">*</span>
+          </label>
+
+          <select
+            id="productoId"
+            class="form-control"
+            formControlName="productoId"
+            cdkFocusInitial
+            [class.invalid]="
+              campos.productoId.touched &&
+              !productoSeleccionado()
+            "
+            [attr.aria-invalid]="
+              campos.productoId.touched &&
+              !productoSeleccionado()
+            "
+          >
+            <option [ngValue]="null">
+              Seleccioná un producto
+            </option>
+
+            @for (
+              producto of productosActivos();
+              track producto.id
+            ) {
+              <option [ngValue]="producto.id">
+                {{ producto.nombre }} · Stock:
+                {{ formatearCantidad(producto.stock) }}
+              </option>
+            }
+          </select>
+
+          @if (
+            campos.productoId.touched &&
+            !productoSeleccionado()
+          ) {
+            <span class="field-error">
+              Debés seleccionar un producto activo.
+            </span>
+          }
+        </div>
+
+        @if (productoSeleccionado(); as producto) {
+          <div class="producto-resumen">
+            <article class="resumen-card">
+              <span class="resumen-label">
+                Stock actual
+              </span>
+
+              <strong class="resumen-value">
+                {{ formatearCantidad(producto.stock) }}
+              </strong>
+            </article>
+
+            <article class="resumen-card">
+              <span class="resumen-label">
+                Unidad de medida
+              </span>
+
+              <strong class="resumen-unidad">
+                {{
+                  producto.unidadMedida ||
+                    'Sin unidad asignada'
+                }}
+              </strong>
+
+              <span class="resumen-description">
+                {{
+                  producto.permiteFracciones
+                    ? 'Permite cantidades decimales'
+                    : 'Solo cantidades enteras'
+                }}
+              </span>
+            </article>
+          </div>
+        }
+
+        <div class="form-group">
+          <label id="tipoMovimientoLabel">
+            Tipo de movimiento
+            <span class="required">*</span>
+          </label>
+
+          <div
+            class="tipo-grid"
+            role="radiogroup"
+            aria-labelledby="tipoMovimientoLabel"
+          >
+            <label
+              class="tipo-option tipo-entrada"
+              [class.selected]="esEntrada()"
+            >
+              <input
+                type="radio"
+                formControlName="tipo"
+                [value]="TipoMovimiento.Entrada"
+              />
+
+              <span class="tipo-icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 6 6 18M6 8v10h10"/>
+                </svg>
+              </span>
+
+              <span class="tipo-content">
+                <strong>Entrada</strong>
+                <small>Incrementar stock</small>
+              </span>
+            </label>
+
+            <label
+              class="tipo-option tipo-salida"
+              [class.selected]="!esEntrada()"
+            >
+              <input
+                type="radio"
+                formControlName="tipo"
+                [value]="TipoMovimiento.Salida"
+              />
+
+              <span class="tipo-icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 18 18 6M8 6h10v10"/>
+                </svg>
+              </span>
+
+              <span class="tipo-content">
+                <strong>Salida</strong>
+                <small>Reducir stock</small>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cantidad">
+            Cantidad <span class="required">*</span>
+          </label>
+
+          <input
+            id="cantidad"
+            type="number"
+            class="form-control"
+            formControlName="cantidad"
+            placeholder="Ingresá la cantidad"
+            [attr.min]="pasoCantidad()"
+            [attr.step]="pasoCantidad()"
+            [attr.inputmode]="
+              permiteFracciones() ? 'decimal' : 'numeric'
+            "
+            [class.invalid]="
+              (campos.cantidad.touched ||
+                intentoGuardar()) &&
+              !!errorCantidad()
+            "
+            [attr.aria-invalid]="
+              (campos.cantidad.touched ||
+                intentoGuardar()) &&
+              !!errorCantidad()
+            "
+            aria-describedby="cantidadAyuda"
+          />
+
+          <span id="cantidadAyuda" class="field-help">
+            {{
+              permiteFracciones()
+                ? 'Se permiten hasta tres decimales.'
+                : 'Ingresá una cantidad entera.'
+            }}
+          </span>
+
+          @if (
+            (campos.cantidad.touched ||
+              intentoGuardar()) &&
+            errorCantidad()
+          ) {
+            <span class="field-error" role="alert">
+              {{ errorCantidad() }}
+            </span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="observacion">
+            Observación
+            <span class="optional">(opcional)</span>
+          </label>
+
+          <textarea
+            id="observacion"
+            class="form-control"
+            formControlName="observacion"
+            rows="3"
+            placeholder="Ingresá el motivo del movimiento de stock..."
+          ></textarea>
+
+          <span class="field-help">
+            Podés agregar información sobre el origen o
+            motivo del movimiento.
+          </span>
+        </div>
+      </fieldset>
+
+      @if (stockResultante() !== null) {
+        <div
+          class="stock-resultante"
+          [class.resultante-entrada]="esEntrada()"
+          [class.resultante-salida]="!esEntrada()"
+          aria-live="polite"
+        >
+          <div class="stock-resultante-info">
+            <span>Stock resultante estimado</span>
+
+            <small>
+              El stock definitivo será confirmado por
+              el servidor.
+            </small>
+          </div>
+
+          <strong class="stock-resultante-value">
+            {{ formatearCantidad(stockResultante()!) }}
+          </strong>
+        </div>
+      }
+
+      <div class="aviso aviso-info">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+
+        <span>
+          Los movimientos registrados forman parte del
+          historial de inventario y no podrán editarse
+          ni eliminarse desde este módulo.
+        </span>
+      </div>
+    </div>
+
+    <footer class="formulario-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="isSaving()"
+        (click)="cancelarFormulario()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="
+          isSaving() ||
+          productosActivos().length === 0
+        "
+      >
+        @if (isSaving()) {
+          <span class="button-spinner"></span>
+          Registrando...
+        } @else {
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m5 12 4 4L19 6"/>
+          </svg>
+
+          Registrar movimiento
+        }
+      </button>
+    </footer>
+  </form>
+</section>
