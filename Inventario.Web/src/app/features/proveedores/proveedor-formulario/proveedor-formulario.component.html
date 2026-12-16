@@ -19,16 +19,6 @@
             : 'Completá los datos para registrar un proveedor.' }}
         </p>
       </div>
-
-      <button
-        type="button"
-        class="close-button"
-        aria-label="Cerrar formulario"
-        [disabled]="guardando()"
-        (click)="cancelar()"
-      >
-        ×
-      </button>
     </header>
 
     <form [formGroup]="formulario" (ngSubmit)="guardar()">

@@ -6,6 +6,7 @@ import {
   inject,
   input,
   output,
+  HostListener,
   signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -142,6 +143,13 @@ export class UnidadMedidaFormularioComponent {
         }
       });
   }
+  @HostListener('document:keydown.escape', ['$event'])
+manejarEscape(event: Event): void {
+  event.preventDefault();
+  event.stopPropagation();
+
+  this.cancelar();
+}
 
   cancelar(): void {
     if (this.guardando()) {

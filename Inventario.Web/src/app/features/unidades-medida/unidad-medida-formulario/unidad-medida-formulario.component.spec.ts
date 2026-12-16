@@ -342,4 +342,22 @@ describe('UnidadMedidaFormularioComponent', () => {
     expect(component.guardando()).toBe(false);
     expect(component.formulario.enabled).toBe(true);
   });
+  it('debería ejecutar Cancelar al presionar Escape', () => {
+  const cancelar = vi
+    .spyOn(component, 'cancelar')
+    .mockImplementation(() => {});
+
+  const evento = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  });
+
+  document.dispatchEvent(evento);
+
+  expect(cancelar).toHaveBeenCalledOnce();
+  expect(evento.defaultPrevented).toBe(true);
+
+  cancelar.mockRestore();
+});
 });

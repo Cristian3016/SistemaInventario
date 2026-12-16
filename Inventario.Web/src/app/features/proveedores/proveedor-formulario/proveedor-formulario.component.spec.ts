@@ -646,4 +646,22 @@ describe('ProveedorFormularioComponent', () => {
       'El CUIT ingresado tiene un dígito verificador inválido.'
     );
   });
+  it('debería ejecutar Cancelar al presionar Escape', () => {
+  const cancelar = vi
+    .spyOn(component, 'cancelar')
+    .mockImplementation(() => {});
+
+  const evento = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  });
+
+  document.dispatchEvent(evento);
+
+  expect(cancelar).toHaveBeenCalledOnce();
+  expect(evento.defaultPrevented).toBe(true);
+
+  cancelar.mockRestore();
+});
 });

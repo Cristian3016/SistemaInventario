@@ -682,4 +682,49 @@ describe('ProveedorDetalleComponent', () => {
 
     expect(emitSpy).not.toHaveBeenCalled();
   });
+  it('debería cerrar el detalle al presionar Escape', () => {
+  component.selectorAbierto.set(false);
+
+  const cerrar = vi
+    .spyOn(component, 'cerrar')
+    .mockImplementation(() => {});
+
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+  expect(cerrar).toHaveBeenCalledOnce();
+
+  cerrar.mockRestore();
+});
+
+it('debería cerrar primero el selector al presionar Escape', () => {
+  component.selectorAbierto.set(true);
+
+  const cerrarSelector = vi
+    .spyOn(component, 'cerrarSelector')
+    .mockImplementation(() => {});
+
+  const cerrar = vi
+    .spyOn(component, 'cerrar')
+    .mockImplementation(() => {});
+
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+  expect(cerrarSelector).toHaveBeenCalledOnce();
+  expect(cerrar).not.toHaveBeenCalled();
+
+  cerrarSelector.mockRestore();
+  cerrar.mockRestore();
+});
 });

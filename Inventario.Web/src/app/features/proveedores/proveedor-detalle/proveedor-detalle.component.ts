@@ -7,6 +7,7 @@ import {
   signal,
   effect,
   computed,
+  HostListener,
   untracked
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -344,6 +345,18 @@ export class ProveedorDetalleComponent {
   cerrarErrorOperacion(): void {
     this.errorOperacion.set(null);
   }
+  @HostListener('document:keydown.escape', ['$event'])
+manejarEscape(event: Event): void {
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (this.selectorAbierto()) {
+    this.cerrarSelector();
+    return;
+  }
+
+  this.cerrar();
+}
 
   cerrar(): void {
     if (

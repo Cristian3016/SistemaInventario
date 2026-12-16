@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  HostListener,
   computed,
   effect,
   inject,
@@ -189,6 +190,13 @@ export class ProveedorFormularioComponent {
         }
       });
   }
+  @HostListener('document:keydown.escape', ['$event'])
+manejarEscape(event: Event): void {
+  event.preventDefault();
+  event.stopPropagation();
+
+  this.cancelar();
+}
 
   cancelar(): void {
     if (this.guardando()) {
